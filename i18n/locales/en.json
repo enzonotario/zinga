@@ -354,11 +354,7 @@
     }
   },
   "turntable": {
-    "play": "Play",
-    "pause": "Pause",
     "next": "Next track",
-    "speed33": "Switch to 33 RPM",
-    "speed45": "Switch to 45 RPM",
     "skin": "Turntable skin",
     "skins": {
       "red": "Red",

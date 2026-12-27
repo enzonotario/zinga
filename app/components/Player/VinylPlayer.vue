@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { usePreferredReducedMotion } from '@vueuse/core';
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import { grooveRadius, tonearmRotation, turntableSkinStyle } from '~/utils/turntable';
 
 interface Props {
@@ -9,7 +9,6 @@ interface Props {
   artist?: string
   year?: number | string
   isPlaying?: boolean
-  motorOn?: boolean
   progress?: number
   trackCount?: number
   currentTrackNumber?: number
@@ -21,14 +20,12 @@ const props = withDefaults(defineProps<Props>(), {
   artist: '',
   year: '',
   isPlaying: false,
-  motorOn: false,
   progress: 0,
   trackCount: 0,
   currentTrackNumber: 0,
   plinthMaxPx: 620,
 });
 const emit = defineEmits<{
-  togglePlay: []
   next: []
 }>();
 
@@ -40,10 +37,7 @@ const { t } = useI18n();
 const { turntableSkin } = useSettings();
 const reducedMotion = usePreferredReducedMotion();
 const label = useTemplateRef<HTMLElement>('label');
-const arm = useTemplateRef<HTMLElement>('arm');
-const isFast = ref(false);
 let spin: Animation | null = null;
-let cue: Animation | null = null;
 let rampFrame = 0;
 
 const hasDisc = computed(() => props.trackCount > 0 || !!props.coverUrl);
@@ -53,14 +47,16 @@ const machineStyle = computed(() => ({
   ...turntableSkinStyle(turntableSkin.value),
   '--plinth-max': `${Math.round(props.plinthMaxPx)}px`,
 }));
-const armStyle = computed(() => ({
-  transform: `rotate(${tonearmRotation({
+const armRotation = computed<number>((previous) => {
+  const isBetweenTracks = hasDisc.value && props.currentTrackNumber <= 0;
+  if (isBetweenTracks && previous !== undefined) return previous;
+  return tonearmRotation({
     hasDisc: hasDisc.value,
     trackCount: props.trackCount,
     currentTrackNumber: props.currentTrackNumber,
     progress: props.progress,
-  })}deg)`,
-}));
+  });
+});
 const trackRings = computed(() => {
   const total = Math.min(Math.max(props.trackCount, 0), MAX_RINGS);
   const lastRing = total - 1;
@@ -73,10 +69,7 @@ const trackRings = computed(() => {
     isActive: index === activeIndex,
   }));
 });
-const spinRate = computed(() => {
-  if (!props.isPlaying || prefersReducedMotion.value) return 0;
-  return isFast.value ? 45 / 33 : 1;
-});
+const spinRate = computed(() => props.isPlaying && !prefersReducedMotion.value ? 1 : 0);
 
 function rampSpin(target: number) {
   cancelAnimationFrame(rampFrame);
@@ -107,39 +100,14 @@ watch(label, (element) => {
   spin.playbackRate = spinRate.value;
 }, { flush: 'post' });
 watch(spinRate, rampSpin);
-watch(() => props.currentTrackNumber, () => {
-  if (!hasDisc.value || prefersReducedMotion.value) return;
-  cue?.cancel();
-  cue = arm.value?.animate(
-    [{ rotate: '0deg' }, { rotate: '-10deg', offset: 0.34 }, { rotate: '0deg' }],
-    { duration: 480, easing: 'ease-in-out' },
-  ) ?? null;
-});
-onBeforeUnmount(() => {
-  stopSpin();
-  cue?.cancel();
-});
+onBeforeUnmount(stopSpin);
 </script>
 
 <template>
   <div class="turntable">
     <div class="machine" :style="machineStyle">
       <div class="case" />
-      <div class="mark" />
       <img class="hardware" alt="" src="/turntable/hardware.svg">
-      <svg class="scale" viewBox="0 0 520 382" aria-hidden="true">
-        <rect
-          v-for="step in 9"
-          :key="step"
-          x="474.4"
-          y="297"
-          width="1.2"
-          :height="step % 4 === 1 ? 4 : 2"
-          :transform="`rotate(${(step - 5) * 12} 475 326)`"
-        />
-        <text x="452" y="297">33</text>
-        <text x="498" y="297">45</text>
-      </svg>
       <button
         type="button"
         class="platter"
@@ -167,27 +135,9 @@ onBeforeUnmount(() => {
         </template>
         <span class="spindle" />
       </button>
-      <div ref="arm" class="arm" :style="armStyle">
+      <div class="arm" :style="{ transform: `rotate(${armRotation}deg)` }">
         <img alt="" src="/turntable/arm.svg">
       </div>
-      <button
-        type="button"
-        class="knob motor"
-        :class="{ 'is-paused': !motorOn }"
-        :aria-label="motorOn ? t('turntable.pause') : t('turntable.play')"
-        :title="motorOn ? t('turntable.pause') : t('turntable.play')"
-        @click="emit('togglePlay')"
-      />
-      <button
-        type="button"
-        class="knob speed"
-        :class="{ 'is-fast': isFast }"
-        :aria-label="isFast ? t('turntable.speed33') : t('turntable.speed45')"
-        :title="isFast ? t('turntable.speed33') : t('turntable.speed45')"
-        @click="isFast = !isFast"
-      />
-      <span class="led motor-led" :class="{ 'is-lit': isPlaying }" />
-      <span class="led speed-led" :class="{ 'is-lit': isFast }" />
     </div>
   </div>
 </template>
@@ -236,7 +186,6 @@ onBeforeUnmount(() => {
 }
 .case,
 .hardware,
-.scale,
 .arm {
   position: absolute;
   inset: 0;
@@ -252,23 +201,8 @@ onBeforeUnmount(() => {
     var(--tt-texture) center / cover;
   box-shadow: inset 0 0.4cqw 0.1cqw -0.1cqw #ffffff73, 0 1.1cqw 0 #0006;
 }
-.mark {
-  position: absolute;
-  left: 3.6%;
-  top: 3.6%;
-  width: 6.4%;
-  aspect-ratio: 1;
-  background: var(--tt-trim);
-  mask: url('/logo.png') center / contain no-repeat;
-}
 .hardware {
   filter: var(--tt-hardware-filter);
-}
-.scale {
-  fill: var(--tt-trim);
-  font: 10px monospace;
-  text-anchor: middle;
-  pointer-events: none;
 }
 .platter {
   position: absolute;
@@ -345,73 +279,6 @@ onBeforeUnmount(() => {
   transform-origin: 86.73% 22.25%;
   transition: transform 900ms ease;
   filter: var(--tt-hardware-filter) drop-shadow(0.45cqw 0.65cqw 0.4cqw #0a020588);
-}
-.knob {
-  position: absolute;
-  top: 85.34%;
-  display: grid;
-  place-items: center;
-  width: max(24px, 9cqw);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-.knob::before {
-  content: '';
-}
-.knob:hover::before {
-  filter: drop-shadow(0 0 0.7cqw var(--tt-accent));
-}
-.motor {
-  left: 78.65%;
-}
-.motor::before {
-  width: 2.73cqw;
-  height: 2.6cqw;
-  border-inline: 0.76cqw solid #ffe6ce;
-}
-.motor.is-paused::before {
-  width: 0;
-  height: 0;
-  border: 1.35cqw solid transparent;
-  border-right-width: 0;
-  border-left: 2.3cqw solid #ffe6ce;
-  translate: 0.3cqw 0;
-}
-.speed {
-  left: 91.35%;
-}
-.speed::before {
-  width: 0.46cqw;
-  height: 1.7cqw;
-  border-radius: 0.2cqw;
-  background: #ffe6ce;
-  transform: translateY(-110%) rotate(-46deg);
-  transform-origin: 50% 160%;
-  transition: transform 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.speed.is-fast::before {
-  transform: translateY(-110%) rotate(46deg);
-}
-.led {
-  position: absolute;
-  top: 93.7%;
-  width: 1.9%;
-  height: 0.8%;
-  border-radius: 1cqw;
-  background: #0009;
-  transform: translateX(-50%);
-  transition: background 200ms, box-shadow 200ms;
-}
-.led.is-lit {
-  background: #ffdbab;
-  box-shadow: 0 0 0.9cqw #ffb45e;
-}
-.motor-led {
-  left: 78.65%;
-}
-.speed-led {
-  left: 91.35%;
 }
 @media (prefers-reduced-motion: reduce) {
   .machine * {

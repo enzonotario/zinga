@@ -348,11 +348,9 @@ watch(
             :artist="artistName"
             :year="albumReleaseDate"
             :is-playing="isVinylSpinning"
-            :motor-on="player.isPlaying.value"
             :progress="progress"
             :track-count="vinylTrackCount"
             :current-track-number="vinylCurrentTrackNumber"
-            @toggle-play="player.togglePlayPause()"
             @next="player.next()"
           />
         </div>

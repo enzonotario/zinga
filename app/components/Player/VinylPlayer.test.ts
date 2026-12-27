@@ -34,7 +34,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('turntable controls', () => {
+describe('turntable', () => {
   it('skips from the platter while there is a next track', async () => {
     const player = mountPlayer();
     await player.get('.platter').trigger('click');
@@ -50,12 +50,13 @@ describe('turntable controls', () => {
     expect(player.emitted('next')).toBeUndefined();
   });
 
-  it('labels the motor by transport state, not by device state', async () => {
-    const player = mountPlayer({ isPlaying: false, motorOn: true });
-    const motor = player.get('.motor');
-    expect(motor.attributes('aria-label')).toBe('turntable.pause');
-    await motor.trigger('click');
-    expect(player.emitted('togglePlay')).toHaveLength(1);
+  it('keeps the tonearm in place while the next track resolves', async () => {
+    const player = mountPlayer({ currentTrackNumber: 2, progress: 50 });
+    const position = player.get('.arm').attributes('style');
+    await player.setProps({ currentTrackNumber: 0, progress: 0 });
+    expect(player.get('.arm').attributes('style')).toBe(position);
+    await player.setProps({ currentTrackNumber: 3 });
+    expect(player.get('.arm').attributes('style')).not.toBe(position);
   });
 
   it('applies the selected skin', async () => {

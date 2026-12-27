@@ -7,7 +7,6 @@ export interface TurntableSkin {
   texture?: string
   hardwareFilter: string
   accent: string
-  trim: string
 }
 
 const WOOD_CASE = 'linear-gradient(180deg, #ffffff1f, #0000001f 45%, #00000059)';
@@ -19,7 +18,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     caseGradient: 'linear-gradient(180deg, #f13a47, #ca0e2e 33%, #a70727 67%, #7c0924)',
     hardwareFilter: 'saturate(1)',
     accent: '#ff9b9e',
-    trim: '#ffe4d6',
   },
   {
     id: 'graphite',
@@ -27,7 +25,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     caseGradient: 'linear-gradient(180deg, #5a5d63, #3d4045 33%, #2c2e33 67%, #1e2024)',
     hardwareFilter: 'saturate(0.12)',
     accent: '#dfe6ee',
-    trim: '#a9aeb6',
   },
   {
     id: 'ivory',
@@ -35,7 +32,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     caseGradient: 'linear-gradient(180deg, #faf5ea, #ece4d3 33%, #dcd2bd 67%, #c4b89f)',
     hardwareFilter: 'saturate(0.35) hue-rotate(20deg)',
     accent: '#ffd9a0',
-    trim: '#6b5438',
   },
   {
     id: 'blue',
@@ -43,7 +39,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     caseGradient: 'linear-gradient(180deg, #3f77c9, #1f4f9c 33%, #153b7a 67%, #0f2a5a)',
     hardwareFilter: 'saturate(0.2)',
     accent: '#a5ccff',
-    trim: '#a9cbff',
   },
   {
     id: 'green',
@@ -51,7 +46,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     caseGradient: 'linear-gradient(180deg, #4f8a6b, #2c6248 33%, #1f4a36 67%, #163527)',
     hardwareFilter: 'saturate(0.55) hue-rotate(25deg)',
     accent: '#b5efcb',
-    trim: '#b7dfc8',
   },
   {
     id: 'cedar',
@@ -60,7 +54,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     texture: '/textures/wood-cedar.jpg',
     hardwareFilter: 'saturate(0.5) hue-rotate(20deg)',
     accent: '#ffcf96',
-    trim: '#ffe3bd',
   },
   {
     id: 'red-cedar',
@@ -69,7 +62,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     texture: '/textures/wood-red-cedar.jpg',
     hardwareFilter: 'saturate(0.65) hue-rotate(12deg)',
     accent: '#ffb994',
-    trim: '#ffd2b0',
   },
   {
     id: 'charred',
@@ -78,7 +70,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     texture: '/textures/wood-charred.jpg',
     hardwareFilter: 'saturate(0.15)',
     accent: '#e8dfd6',
-    trim: '#b9b2aa',
   },
 ];
 
@@ -95,7 +86,6 @@ export function turntableSkinStyle(id: TurntableSkinId): Record<string, string> 
     '--tt-texture': skin.texture ? `url('${skin.texture}')` : 'none',
     '--tt-hardware-filter': skin.hardwareFilter,
     '--tt-accent': skin.accent,
-    '--tt-trim': skin.trim,
   };
 }
 

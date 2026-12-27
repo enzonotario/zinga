@@ -280,11 +280,9 @@ const handleCurrentTrackChange = (value: number) => {
             :artist="artist"
             :year="year"
             :is-playing="isPlaying"
-            :motor-on="isPlaying"
             :progress="progress"
             :track-count="trackCount"
             :current-track-number="currentTrackNumber"
-            @toggle-play="isPlaying = !isPlaying"
             @next="handleNext"
           />
         </div>

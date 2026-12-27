@@ -354,11 +354,7 @@
     }
   },
   "turntable": {
-    "play": "Reproducir",
-    "pause": "Pausar",
     "next": "Siguiente tema",
-    "speed33": "Cambiar a 33 RPM",
-    "speed45": "Cambiar a 45 RPM",
     "skin": "Skin de la bandeja",
     "skins": {
       "red": "Rojo",
