@@ -37,7 +37,7 @@ afterEach(() => {
 describe('turntable', () => {
   it('skips from the platter while there is a next track', async () => {
     const player = mountPlayer();
-    await player.get('.platter').trigger('click');
+    await player.get('.skip').trigger('click');
     expect(player.emitted('next')).toHaveLength(1);
   });
 
@@ -46,7 +46,7 @@ describe('turntable', () => {
     ['without a disc', { trackCount: 0, currentTrackNumber: 0 }],
   ])('does not skip %s', async (_, props) => {
     const player = mountPlayer(props);
-    await player.get('.platter').trigger('click');
+    await player.get('.skip').trigger('click');
     expect(player.emitted('next')).toBeUndefined();
   });
 
@@ -63,6 +63,6 @@ describe('turntable', () => {
     const player = mountPlayer();
     const picker = mount(TurntableSkinPicker);
     await picker.get('input[value="cedar"]').trigger('change');
-    expect(player.get('.machine').attributes('style')).toContain('wood-cedar.jpg');
+    expect(player.get('.stage').attributes('style')).toContain('wood-cedar.jpg');
   });
 });

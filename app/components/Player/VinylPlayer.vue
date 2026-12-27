@@ -23,13 +23,15 @@ const props = withDefaults(defineProps<Props>(), {
   progress: 0,
   trackCount: 0,
   currentTrackNumber: 0,
-  plinthMaxPx: 620,
+  plinthMaxPx: 680,
 });
 const emit = defineEmits<{
   next: []
 }>();
 
 const MAX_RINGS = 24;
+const PLATTER_LAYERS = [0.5, 1, 1.5, 2, 2.5];
+const PIVOT_LAYERS = [0.6, 1.2, 1.8, 2.4, 3, 3.6, 4.2, 4.8];
 const REVOLUTION_MS = 11000;
 const SPEED_RAMP_MS = 320;
 
@@ -57,6 +59,7 @@ const armRotation = computed<number>((previous) => {
     progress: props.progress,
   });
 });
+const armStyle = computed(() => ({ '--arm-rotation': `${armRotation.value}deg` }));
 const trackRings = computed(() => {
   const total = Math.min(Math.max(props.trackCount, 0), MAX_RINGS);
   const lastRing = total - 1;
@@ -105,38 +108,57 @@ onBeforeUnmount(stopSpin);
 
 <template>
   <div class="turntable">
-    <div class="machine" :style="machineStyle">
-      <div class="case" />
-      <img class="hardware" alt="" src="/turntable/hardware.svg">
-      <button
-        type="button"
-        class="platter"
-        :disabled="!hasNextTrack"
-        :aria-label="t('turntable.next')"
-        :title="t('turntable.next')"
-        @click="emit('next')"
-      >
-        <template v-if="hasDisc">
-          <img class="record" alt="" src="/turntable/record.svg">
+    <div class="stage" :style="machineStyle">
+      <div class="machine">
+        <div class="ground-shadow" />
+        <div class="front" />
+        <div class="case" />
+        <img class="hardware" alt="" src="/turntable/hardware.svg">
+        <div class="platter">
           <span
-            v-for="(ring, index) in trackRings"
-            :key="index"
-            class="track-ring"
-            :class="{ 'is-active': ring.isActive }"
-            :style="{ width: ring.size, height: ring.size }"
+            v-for="height in PLATTER_LAYERS"
+            :key="height"
+            class="platter-layer"
+            :style="{ '--z': `${height}cqw` }"
           />
-          <span ref="label" class="label">
-            <UiFadeImage v-if="coverUrl" :src="coverUrl" :alt="title" :duration="400" />
-            <span v-else class="label-text">
-              <span class="label-artist">{{ artist }}</span>
-              <span class="label-album">{{ title }}<br>{{ year }}</span>
-            </span>
-          </span>
-        </template>
-        <span class="spindle" />
-      </button>
-      <div class="arm" :style="{ transform: `rotate(${armRotation}deg)` }">
-        <img alt="" src="/turntable/arm.svg">
+          <img class="platter-top" alt="" src="/turntable/platter.svg">
+          <div class="record">
+            <template v-if="hasDisc">
+              <img alt="" src="/turntable/record.svg">
+              <span
+                v-for="(ring, index) in trackRings"
+                :key="index"
+                class="track-ring"
+                :class="{ 'is-active': ring.isActive }"
+                :style="{ width: ring.size, height: ring.size }"
+              />
+              <span ref="label" class="label">
+                <UiFadeImage v-if="coverUrl" :src="coverUrl" :alt="title" :duration="400" />
+                <span v-else class="label-text">
+                  <span class="label-artist">{{ artist }}</span>
+                  <span class="label-album">{{ title }}<br>{{ year }}</span>
+                </span>
+              </span>
+            </template>
+          </div>
+          <span class="spindle" />
+          <button
+            type="button"
+            class="skip"
+            :disabled="!hasNextTrack"
+            :aria-label="t('turntable.next')"
+            :title="t('turntable.next')"
+            @click="emit('next')"
+          />
+        </div>
+        <img class="arm arm-shadow" :style="armStyle" alt="" src="/turntable/arm.svg">
+        <span
+          v-for="height in PIVOT_LAYERS"
+          :key="height"
+          class="pivot-layer"
+          :style="{ '--z': `${height}cqw` }"
+        />
+        <img class="arm" :style="armStyle" alt="" src="/turntable/arm.svg">
       </div>
     </div>
   </div>
@@ -153,36 +175,28 @@ onBeforeUnmount(stopSpin);
   min-height: 0;
   container-type: size;
 }
-.machine {
-  position: relative;
+/* The near edge renders wider than the deck and the tilt shortens it, hence the 1.16 and 0.7 factors. */
+.stage {
   container-type: inline-size;
   flex-shrink: 0;
-  width: min(100cqw, 100cqh * 520 / 382, var(--plinth-max));
-  aspect-ratio: 520 / 382;
-  isolation: isolate;
-  border-radius: 10px;
-  background: #1a1013;
-  box-shadow: 0 16px 27px #06000660;
-  color: #fff7f5;
+  --deck-width: min(100cqw / 1.16, 100cqh / 0.7, var(--plinth-max));
+  width: var(--deck-width);
+  aspect-ratio: 1 / 0.7;
+  perspective: calc(var(--deck-width) * 1.9);
+}
+.machine {
+  position: relative;
+  width: 100cqw;
+  height: 73.46cqw;
+  margin-top: -4.5cqw;
+  transform: rotateX(42deg);
+  transform-style: preserve-3d;
 }
 .machine img {
   display: block;
-  width: 100%;
-  height: 100%;
+  max-width: none;
   pointer-events: none;
   -webkit-user-drag: none;
-}
-.machine button {
-  padding: 0;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.machine button:disabled {
-  cursor: default;
-}
-.machine button:focus-visible {
-  outline: 2px solid var(--tt-accent);
-  outline-offset: 3px;
 }
 .case,
 .hardware,
@@ -193,26 +207,72 @@ onBeforeUnmount(stopSpin);
   height: 100%;
 }
 .case {
-  height: 98.4%;
-  border-radius: 1.7cqw;
+  border-radius: 1.4cqw 1.4cqw 0.5cqw 0.5cqw;
   background:
-    repeating-linear-gradient(#0000 0 0.65cqw, #ffebd30f 0.65cqw 0.74cqw),
+    linear-gradient(105deg, #ffffff2e, #fff0 38%, #0000 62%, #0003),
     var(--tt-case),
     var(--tt-texture) center / cover;
-  box-shadow: inset 0 0.4cqw 0.1cqw -0.1cqw #ffffff73, 0 1.1cqw 0 #0006;
+  box-shadow: inset 0 -0.35cqw 0.15cqw -0.1cqw #ffffff80, inset 0 0 0 0.12cqw #ffffff24;
+}
+.front {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 8cqw;
+  transform: rotateX(-90deg);
+  transform-origin: 50% 0;
+  border-radius: 0 0 0.9cqw 0.9cqw;
+  background:
+    linear-gradient(#ffffff26, #0000 12%, #00000080),
+    var(--tt-case) 0 100% / 100% 300%,
+    var(--tt-texture) 50% 100% / cover;
+}
+.ground-shadow {
+  position: absolute;
+  inset: 2% -1% -3%;
+  transform: translateZ(-9.8cqw);
+  border-radius: 3cqw;
+  background: #000000a6;
+  filter: blur(2.4cqw);
 }
 .hardware {
+  transform: translateZ(0.15cqw);
   filter: var(--tt-hardware-filter);
 }
 .platter {
   position: absolute;
-  left: 6.154%;
-  top: 5.5%;
-  width: 64.23%;
-  aspect-ratio: 1;
+  left: 4.23%;
+  top: 2.88%;
+  width: 68.08cqw;
+  height: 68.08cqw;
+  transform-style: preserve-3d;
+}
+.platter-layer,
+.platter-top {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
+  filter: var(--tt-hardware-filter);
+}
+.platter-layer {
+  transform: translateZ(var(--z));
+  background: linear-gradient(90deg, #45131c, #c97f74 18%, #7b2b35 38%, #e8b09d 55%, #7b2b35 74%, #b86f66 88%, #3d1019);
+}
+.platter-top {
+  transform: translateZ(3cqw);
 }
 .record {
+  position: absolute;
+  inset: 2.83%;
+  transform: translateZ(3.5cqw);
+  border-radius: 50%;
+}
+.record > img {
+  width: 100%;
+  height: 100%;
   filter: var(--tt-hardware-filter);
 }
 .track-ring {
@@ -268,17 +328,51 @@ onBeforeUnmount(stopSpin);
 }
 .spindle {
   position: absolute;
-  inset: 48.6%;
+  inset: 48.7%;
+  transform: translateZ(4.4cqw);
   border-radius: 50%;
   background: radial-gradient(at 25% 15%, white, #fbd7bd 33%, #804441 75%);
   box-shadow: 0 0.4cqw 0.6cqw #100407bf;
   filter: var(--tt-hardware-filter);
 }
+.skip {
+  position: absolute;
+  inset: 2.83%;
+  transform: translateZ(4.6cqw);
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.skip:disabled {
+  cursor: default;
+}
+.skip:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 3px;
+}
+.pivot-layer {
+  position: absolute;
+  left: calc(86.73% - 4.2cqw);
+  top: calc(22.25% - 4.2cqw);
+  width: 8.4cqw;
+  height: 8.4cqw;
+  transform: translateZ(var(--z));
+  border-radius: 50%;
+  background: linear-gradient(90deg, #2a0f17, #c98b7c 28%, #6b2c36 52%, #dca592 74%, #2a0f17);
+  filter: var(--tt-hardware-filter);
+}
+/* The last rotation dips the headshell from the pivot height down to the record. */
 .arm {
   pointer-events: none;
+  transform: translateZ(5.6cqw) rotate(var(--arm-rotation)) rotate3d(0.752, 0.659, 0, -2.2deg);
   transform-origin: 86.73% 22.25%;
   transition: transform 900ms ease;
-  filter: var(--tt-hardware-filter) drop-shadow(0.45cqw 0.65cqw 0.4cqw #0a020588);
+  filter: var(--tt-hardware-filter);
+}
+.arm-shadow {
+  transform: translate3d(1cqw, 1.3cqw, 3.8cqw) rotate(var(--arm-rotation));
+  opacity: 0.5;
+  filter: brightness(0) blur(0.5cqw);
 }
 @media (prefers-reduced-motion: reduce) {
   .machine * {
