@@ -1,3 +1,6 @@
+import type { TurntableSkinId } from '~/utils/turntable';
+import { DEFAULT_TURNTABLE_SKIN, isTurntableSkin } from '~/utils/turntable';
+
 export type PlayerDisplayMode = 'vinyl' | 'cover';
 
 async function syncCloseToTray(enabled: boolean) {
@@ -38,10 +41,23 @@ export const useSettings = () => {
     }
     return true;
   });
+  const turntableSkin = useState<TurntableSkinId>('settings:turntableSkin', () => {
+    if (import.meta.client) {
+      const stored = localStorage.getItem('settings:turntableSkin');
+      if (isTurntableSkin(stored)) return stored;
+    }
+    return DEFAULT_TURNTABLE_SKIN;
+  });
   const setPlayerDisplayMode = (mode: PlayerDisplayMode) => {
     playerDisplayMode.value = mode;
     if (import.meta.client) {
       localStorage.setItem('settings:playerDisplayMode', mode);
+    }
+  };
+  const setTurntableSkin = (skin: TurntableSkinId) => {
+    turntableSkin.value = skin;
+    if (import.meta.client) {
+      localStorage.setItem('settings:turntableSkin', skin);
     }
   };
   const setDebugMode = (enabled: boolean) => {
@@ -67,6 +83,8 @@ export const useSettings = () => {
   return {
     playerDisplayMode,
     setPlayerDisplayMode,
+    turntableSkin,
+    setTurntableSkin,
     debugMode,
     setDebugMode,
     showExplicitIndicator,

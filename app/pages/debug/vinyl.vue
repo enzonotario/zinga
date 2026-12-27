@@ -19,7 +19,7 @@ const title = ref('Abbey Road');
 const artist = ref('The Beatles');
 const year = ref(1969);
 const previewBoxPx = ref(440);
-const plinthMaxPx = ref(360);
+const plinthMaxPx = ref(620);
 const previewFrameStyle = computed(() => ({
   width: `${previewBoxPx.value}px`,
   height: `${previewBoxPx.value}px`,
@@ -31,7 +31,7 @@ function clampPreview(n: number) {
   return Math.min(720, Math.max(200, Math.round(n)));
 }
 function clampPlinthMax(n: number) {
-  return Math.min(520, Math.max(240, Math.round(n)));
+  return Math.min(720, Math.max(240, Math.round(n)));
 }
 watch(previewBoxPx, (v) => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return;
@@ -45,6 +45,10 @@ watch(plinthMaxPx, (v) => {
 });
 const handleProgressChange = (value: number) => {
   progress.value = value;
+};
+const handleNext = () => {
+  currentTrackNumber.value = currentTrackNumber.value % trackCount.value + 1;
+  progress.value = 0;
 };
 const handleTrackCountChange = (value: number) => {
   trackCount.value = value;
@@ -200,7 +204,7 @@ const handleCurrentTrackChange = (value: number) => {
                 v-model.number="plinthMaxPx"
                 type="range"
                 min="240"
-                max="520"
+                max="720"
                 step="8"
                 class="min-w-[12rem] flex-1"
               >
@@ -208,7 +212,7 @@ const handleCurrentTrackChange = (value: number) => {
                 v-model.number="plinthMaxPx"
                 type="number"
                 :min="240"
-                :max="520"
+                :max="720"
                 size="sm"
                 class="w-24"
               />
@@ -273,12 +277,16 @@ const handleCurrentTrackChange = (value: number) => {
             :plinth-max-px="plinthMaxPx"
             :cover-url="coverUrl"
             :title="title"
+            :track-title="`${t('pages.debugVinyl.track')} ${currentTrackNumber}`"
             :artist="artist"
             :year="year"
             :is-playing="isPlaying"
+            :motor-on="isPlaying"
             :progress="progress"
             :track-count="trackCount"
             :current-track-number="currentTrackNumber"
+            @toggle-play="isPlaying = !isPlaying"
+            @next="handleNext"
           />
         </div>
         <div class="mt-6 p-4 glass-soft rounded-lg">

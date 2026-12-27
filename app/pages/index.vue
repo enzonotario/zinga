@@ -340,17 +340,21 @@ watch(
         />
         <div
           v-else
-          class="md:flex-1 md:min-h-0 min-w-0 w-full flex items-center justify-center py-4 md:py-0 px-1 md:px-2 -mt-[15vh]"
+          class="md:flex-1 md:min-h-0 min-w-0 w-full flex items-center justify-center py-4 md:py-0 px-1 md:px-2"
         >
           <PlayerVinylPlayer
             :cover-url="albumCover || currentTrack?.coverUrl || undefined"
             :title="albumTitle"
+            :track-title="currentTrackTitle"
             :artist="artistName"
             :year="albumReleaseDate"
             :is-playing="isVinylSpinning"
+            :motor-on="player.isPlaying.value"
             :progress="progress"
             :track-count="vinylTrackCount"
             :current-track-number="vinylCurrentTrackNumber"
+            @toggle-play="player.togglePlayPause()"
+            @next="player.next()"
           />
         </div>
       </div>

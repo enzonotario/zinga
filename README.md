@@ -91,6 +91,10 @@ ZINGA_APPIMAGE_OUTPUT_DIR=~/apps
 
 See [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
+## Credits
+
+The turntable design and artwork are adapted from [Vessel](https://github.com/handotdev/vessel) by Han Wang (MIT, see [`public/turntable/LICENSE`](./public/turntable/LICENSE)).
+
 ## License
 
 MIT

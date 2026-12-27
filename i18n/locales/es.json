@@ -295,6 +295,7 @@
       "previewResizeHint": "Ajustá el contenedor y el tope del plinto para probar proporciones.",
       "state": "Estado",
       "tracks": "Tracks",
+      "track": "Tema",
       "noArtist": "Sin artista",
       "noTitle": "Sin título",
       "noYear": "Sin año"
@@ -351,6 +352,26 @@
       "EP": "EP",
       "SINGLE": "Single",
       "COMPILATION": "Compilación"
+    }
+  },
+  "turntable": {
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "next": "Siguiente tema",
+    "speed33": "Cambiar a 33 RPM",
+    "speed45": "Cambiar a 45 RPM",
+    "skin": "Skin",
+    "close": "Cerrar",
+    "chooseSkin": "Elegí el skin de la bandeja",
+    "skins": {
+      "red": "Rojo",
+      "graphite": "Grafito",
+      "ivory": "Marfil",
+      "blue": "Azul",
+      "green": "Verde",
+      "cedar": "Cedro",
+      "redCedar": "Cedro rojo",
+      "charred": "Madera quemada"
     }
   },
   "player": {
