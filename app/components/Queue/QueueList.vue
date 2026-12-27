@@ -260,7 +260,12 @@ async function clearQueue() {
                     (item as any).isCurrentTrack ? 'text-primary' : '',
                   ]"
                 >
-                  {{ item.label }}
+                  <UiMarquee v-if="(item as any).isCurrentTrack">
+                    {{ item.label }}
+                  </UiMarquee>
+                  <template v-else>
+                    {{ item.label }}
+                  </template>
                 </div>
                 <div v-if="!compact" class="text-xs text-muted truncate">
                   <template v-if="getTrackCreditsForItem((item as any))?.loading">

@@ -54,14 +54,16 @@ function handleArtistClick() {
         <div class="ground-shadow" />
         <div class="base-top" />
         <div class="base-front">
-          <p v-if="title" class="plate title-plate">
-            <NuxtLink v-if="titleLink" :to="titleLink" class="hover:underline">
-              {{ title }}
-            </NuxtLink>
-            <template v-else>
-              {{ title }}
-            </template>
-          </p>
+          <div v-if="title" class="plate title-plate">
+            <UiMarquee :key="title">
+              <NuxtLink v-if="titleLink" :to="titleLink" class="hover:underline">
+                {{ title }}
+              </NuxtLink>
+              <template v-else>
+                {{ title }}
+              </template>
+            </UiMarquee>
+          </div>
         </div>
         <div v-if="hasValidArtist" class="plank">
           <div v-if="artistPicture" class="frame">
@@ -76,14 +78,16 @@ function handleArtistClick() {
               @click="handleArtistClick"
             />
           </div>
-          <p class="plate artist-plate">
-            <NuxtLink v-if="artistRoute" :to="artistRoute" class="hover:underline">
-              {{ artistName }}
-            </NuxtLink>
-            <template v-else>
-              {{ artistName }}
-            </template>
-          </p>
+          <div class="plate artist-plate">
+            <UiMarquee :key="artistName">
+              <NuxtLink v-if="artistRoute" :to="artistRoute" class="hover:underline">
+                {{ artistName }}
+              </NuxtLink>
+              <template v-else>
+                {{ artistName }}
+              </template>
+            </UiMarquee>
+          </div>
         </div>
         <div class="sleeve">
           <UiClickableImage
@@ -183,7 +187,6 @@ function handleArtistClick() {
   color: #24160f;
   font-weight: 600;
   text-align: center;
-  text-overflow: ellipsis;
   text-shadow: 0 1px #ffffff80;
   white-space: nowrap;
 }

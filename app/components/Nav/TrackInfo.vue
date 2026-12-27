@@ -25,12 +25,12 @@ const hasTrack = computed(() => props.track !== null);
       class="flex-shrink-0"
     />
     <div v-if="hasTrack" class="min-w-0 flex-1">
-      <div class="text-sm font-medium truncate">
+      <UiMarquee :key="`title:${track?.uri}`" class="text-sm font-medium">
         {{ track?.title || $t('player.unknownTitle') }}
-      </div>
-      <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+      </UiMarquee>
+      <UiMarquee :key="`artist:${track?.uri}`" class="text-xs text-gray-500 dark:text-gray-400">
         {{ track?.artist || $t('player.unknownArtist') }} • {{ track?.album || $t('player.unknownAlbum') }}
-      </div>
+      </UiMarquee>
     </div>
     <div v-else class="text-sm text-gray-500 dark:text-gray-400">
       {{ $t('player.noPlayback') }}

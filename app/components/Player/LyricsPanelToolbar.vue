@@ -17,12 +17,12 @@ const emit = defineEmits<{
 <template>
   <div class="flex min-w-0 items-center gap-2">
     <div class="min-w-0 flex-1" :aria-label="$t('lyrics.lyrics')" role="group">
-      <p class="truncate text-sm font-semibold" :title="props.trackTitle">
+      <UiMarquee :key="props.trackTitle" class="text-sm font-semibold">
         {{ props.trackTitle }}
-      </p>
-      <p v-if="props.artist" class="truncate text-xs text-muted">
+      </UiMarquee>
+      <UiMarquee v-if="props.artist" :key="props.artist" class="text-xs text-muted">
         {{ props.artist }}
-      </p>
+      </UiMarquee>
     </div>
     <div class="flex shrink-0 flex-nowrap items-center gap-2">
       <UBadge v-if="props.provider" variant="subtle" color="neutral" size="sm">
