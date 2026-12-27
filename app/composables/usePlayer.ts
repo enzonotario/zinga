@@ -107,7 +107,10 @@ export default function usePlayer() {
   }
 
   async function playTlid(tlid: number) {
-    if (remote.isRemoteMode.value) return;
+    if (remote.isRemoteMode.value) {
+      await postRemote('/api/queue/play', { tlid });
+      return;
+    }
     await startOn(targetDeviceId(), tlid);
   }
 

@@ -18,6 +18,9 @@ pub enum RemoteCommand {
     QueueRemove {
         tlid: u64,
     },
+    QueuePlay {
+        tlid: u64,
+    },
     QueueReplace {
         tracks: Vec<serde_json::Value>,
         #[serde(default, rename = "startIndex")]
@@ -137,6 +140,10 @@ mod tests {
         assert_eq!(
             serde_json::to_value(RemoteCommand::QueueRemove { tlid: 7 }).unwrap(),
             json!({ "action": "queue_remove", "tlid": 7 })
+        );
+        assert_eq!(
+            serde_json::to_value(RemoteCommand::QueuePlay { tlid: 7 }).unwrap(),
+            json!({ "action": "queue_play", "tlid": 7 })
         );
         assert_eq!(
             serde_json::to_value(RemoteCommand::QueueReplace {

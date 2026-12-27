@@ -22,7 +22,7 @@ type RemoteCommand
   = | { action: 'play' | 'pause' | 'pause_at_end' | 'next' | 'previous' | 'queue_clear' }
     | { action: 'seek', position: number }
     | { action: 'queue_add', uris: string[] }
-    | { action: 'queue_remove', tlid: number }
+    | { action: 'queue_remove' | 'queue_play', tlid: number }
     | { action: 'queue_replace', tracks: unknown, startIndex?: number }
     | { action: 'queue_play_album', albumId: string }
     | { action: 'select_device', deviceId: string }
@@ -203,6 +203,8 @@ export default function useRemoteHostBridge() {
       case 'queue_remove':
         queue.remove(command.tlid);
         return;
+      case 'queue_play':
+        return player.playTlid(command.tlid);
       case 'queue_add':
         return player.addTracks(await resolveTrackUris(command.uris));
       case 'queue_replace': {

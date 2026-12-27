@@ -380,15 +380,22 @@ async fn tidal_proxy(
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct QueueRemoveRequest {
+pub struct QueueItemRequest {
     pub tlid: u64,
 }
 
 pub async fn queue_remove(
     State(state): State<Arc<RemoteState>>,
-    Json(body): Json<QueueRemoveRequest>,
+    Json(body): Json<QueueItemRequest>,
 ) -> CommandResponse {
     forward(&state, RemoteCommand::QueueRemove { tlid: body.tlid }).await
+}
+
+pub async fn queue_play(
+    State(state): State<Arc<RemoteState>>,
+    Json(body): Json<QueueItemRequest>,
+) -> CommandResponse {
+    forward(&state, RemoteCommand::QueuePlay { tlid: body.tlid }).await
 }
 
 pub async fn devices_discover(State(state): State<Arc<RemoteState>>) -> CommandResponse {
