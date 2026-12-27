@@ -46,6 +46,9 @@ fi
 exec "$(dirname "$(readlink -f "$0")")/AppRun.orig" "$@"
 EOF
   chmod +x "$work/app/squashfs-root/AppRun"
+  # Extraction as root (or umask 0077) can leave dirs as 0700; newer appimagetool
+  # treats that as a hard error. Make the AppDir world-readable/traversable.
+  chmod -R a+rX "$work/app/squashfs-root"
 
   ARCH=x86_64 "$work/tool/squashfs-root/usr/bin/appimagetool" --no-appstream \
     --runtime-file "$work/runtime" "$work/app/squashfs-root" "$appimage.tmp" >/dev/null

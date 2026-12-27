@@ -23,7 +23,7 @@
     "docs:preview": "pnpm run -C docs preview",
     "desktop:dev": "tauri dev",
     "desktop:build": "node scripts/desktop-build.mjs",
-    "desktop:build:appimage": "sh -c '[ -n \"$CI\" ] && export CI=true; export LINUXDEPLOY_EXCLUDED_LIBRARIES=\"libgst*;libglib-2.0.so*;libgobject-2.0.so*;libgio-2.0.so*;libgmodule-2.0.so*;libgthread-2.0.so*;libmount.so*;libblkid.so*;libselinux.so*\"; tauri build -b appimage && sh scripts/fix-appimage.sh \"${CARGO_TARGET_DIR:-src-tauri/target}\"/release/bundle/appimage/*.AppImage'",
+    "desktop:build:appimage": "node scripts/desktop-build.mjs -b appimage",
     "test": "vitest",
     "test:coverage": "vitest run --coverage"
   },

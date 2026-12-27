@@ -77,6 +77,14 @@ Nuxt dev server runs on `5432` through Tauri `devUrl` (`src-tauri/tauri.conf.jso
 
 ```bash
 pnpm desktop:build
+pnpm desktop:build:appimage # Linux, AppImage only
+```
+
+Optional: after the Linux build, copy the AppImage to a local folder. Configure it per machine in a gitignored `.env`:
+
+```bash
+ZINGA_APPIMAGE_OUTPUT_DIR=~/apps
+# ZINGA_APPIMAGE_OUTPUT_NAME=Zinga.AppImage
 ```
 
 ## Contributing
