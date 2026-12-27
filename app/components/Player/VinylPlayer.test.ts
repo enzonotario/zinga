@@ -2,6 +2,7 @@ import type { VueWrapper } from '@vue/test-utils';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import TurntableSkinPicker from '~/components/Settings/TurntableSkinPicker.vue';
 import { useSettings } from '~/composables/useSettings';
 import VinylPlayer from './VinylPlayer.vue';
 
@@ -57,19 +58,10 @@ describe('turntable controls', () => {
     expect(player.emitted('togglePlay')).toHaveLength(1);
   });
 
-  it('opens the lid and returns focus on Escape', async () => {
-    const player = mountPlayer();
-    const button = player.get('.switch');
-    await button.trigger('click');
-    expect(button.attributes('aria-expanded')).toBe('true');
-    await player.get('.machine').trigger('keydown', { key: 'Escape' });
-    expect(button.attributes('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(button.element);
-  });
-
   it('applies the selected skin', async () => {
     const player = mountPlayer();
-    await player.get('input[value="cedar"]').trigger('change');
+    const picker = mount(TurntableSkinPicker);
+    await picker.get('input[value="cedar"]').trigger('change');
     expect(player.get('.machine').attributes('style')).toContain('wood-cedar.jpg');
   });
 });

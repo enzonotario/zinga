@@ -1,13 +1,11 @@
 <script lang="ts" setup>
 import { usePreferredReducedMotion } from '@vueuse/core';
-import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue';
-import TurntableSkinPicker from '~/components/Player/TurntableSkinPicker.vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { grooveRadius, tonearmRotation, turntableSkinStyle } from '~/utils/turntable';
 
 interface Props {
   coverUrl?: string
   title?: string
-  trackTitle?: string
   artist?: string
   year?: number | string
   isPlaying?: boolean
@@ -20,7 +18,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   coverUrl: '',
   title: '',
-  trackTitle: '',
   artist: '',
   year: '',
   isPlaying: false,
@@ -42,11 +39,8 @@ const SPEED_RAMP_MS = 320;
 const { t } = useI18n();
 const { turntableSkin } = useSettings();
 const reducedMotion = usePreferredReducedMotion();
-const skinPanelId = useId();
 const label = useTemplateRef<HTMLElement>('label');
 const arm = useTemplateRef<HTMLElement>('arm');
-const skinButton = useTemplateRef<HTMLButtonElement>('skinButton');
-const isOpen = ref(false);
 const isFast = ref(false);
 let spin: Animation | null = null;
 let cue: Animation | null = null;
@@ -79,12 +73,8 @@ const trackRings = computed(() => {
     isActive: index === activeIndex,
   }));
 });
-const displayNumber = computed(() => {
-  return props.currentTrackNumber > 0 ? String(props.currentTrackNumber).padStart(2, '0') : '--';
-});
-const displayTitle = computed(() => props.trackTitle || props.title || t('player.noTrack'));
 const spinRate = computed(() => {
-  if (!props.isPlaying || isOpen.value || prefersReducedMotion.value) return 0;
+  if (!props.isPlaying || prefersReducedMotion.value) return 0;
   return isFast.value ? 45 / 33 : 1;
 });
 
@@ -107,12 +97,6 @@ function stopSpin() {
   spin = null;
 }
 
-function closeSkins() {
-  if (!isOpen.value) return;
-  isOpen.value = false;
-  skinButton.value?.focus();
-}
-
 watch(label, (element) => {
   stopSpin();
   if (!element) return;
@@ -124,7 +108,7 @@ watch(label, (element) => {
 }, { flush: 'post' });
 watch(spinRate, rampSpin);
 watch(() => props.currentTrackNumber, () => {
-  if (!hasDisc.value || isOpen.value || prefersReducedMotion.value) return;
+  if (!hasDisc.value || prefersReducedMotion.value) return;
   cue?.cancel();
   cue = arm.value?.animate(
     [{ rotate: '0deg' }, { rotate: '-10deg', offset: 0.34 }, { rotate: '0deg' }],
@@ -139,95 +123,71 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="turntable">
-    <div class="machine" :class="{ 'is-open': isOpen }" :style="machineStyle" @keydown.esc="closeSkins">
-      <div class="bay">
-        <TurntableSkinPicker :id="skinPanelId" class="skins" :inert="!isOpen" />
-        <div class="lid-shadow" />
-        <div class="lid" :inert="isOpen">
-          <div class="case" />
-          <div class="mark" />
-          <img class="hardware" alt="" src="/turntable/hardware.svg">
-          <svg class="scale" viewBox="0 0 520 382" aria-hidden="true">
-            <rect
-              v-for="step in 9"
-              :key="step"
-              x="474.4"
-              y="297"
-              width="1.2"
-              :height="step % 4 === 1 ? 4 : 2"
-              :transform="`rotate(${(step - 5) * 12} 475 326)`"
-            />
-            <text x="452" y="297">33</text>
-            <text x="498" y="297">45</text>
-          </svg>
-          <button
-            type="button"
-            class="platter"
-            :disabled="!hasNextTrack"
-            :aria-label="t('turntable.next')"
-            :title="t('turntable.next')"
-            @click="emit('next')"
-          >
-            <template v-if="hasDisc">
-              <img class="record" alt="" src="/turntable/record.svg">
-              <span
-                v-for="(ring, index) in trackRings"
-                :key="index"
-                class="track-ring"
-                :class="{ 'is-active': ring.isActive }"
-                :style="{ width: ring.size, height: ring.size }"
-              />
-              <span ref="label" class="label">
-                <UiFadeImage v-if="coverUrl" :src="coverUrl" :alt="title" :duration="400" />
-                <span v-else class="label-text">
-                  <span class="label-artist">{{ artist }}</span>
-                  <span class="label-album">{{ title }}<br>{{ year }}</span>
-                </span>
-              </span>
-            </template>
-            <span class="spindle" />
-          </button>
-          <div ref="arm" class="arm" :style="armStyle">
-            <img alt="" src="/turntable/arm.svg">
-          </div>
-          <button
-            type="button"
-            class="knob motor"
-            :class="{ 'is-paused': !motorOn }"
-            :aria-label="motorOn ? t('turntable.pause') : t('turntable.play')"
-            :title="motorOn ? t('turntable.pause') : t('turntable.play')"
-            @click="emit('togglePlay')"
+    <div class="machine" :style="machineStyle">
+      <div class="case" />
+      <div class="mark" />
+      <img class="hardware" alt="" src="/turntable/hardware.svg">
+      <svg class="scale" viewBox="0 0 520 382" aria-hidden="true">
+        <rect
+          v-for="step in 9"
+          :key="step"
+          x="474.4"
+          y="297"
+          width="1.2"
+          :height="step % 4 === 1 ? 4 : 2"
+          :transform="`rotate(${(step - 5) * 12} 475 326)`"
+        />
+        <text x="452" y="297">33</text>
+        <text x="498" y="297">45</text>
+      </svg>
+      <button
+        type="button"
+        class="platter"
+        :disabled="!hasNextTrack"
+        :aria-label="t('turntable.next')"
+        :title="t('turntable.next')"
+        @click="emit('next')"
+      >
+        <template v-if="hasDisc">
+          <img class="record" alt="" src="/turntable/record.svg">
+          <span
+            v-for="(ring, index) in trackRings"
+            :key="index"
+            class="track-ring"
+            :class="{ 'is-active': ring.isActive }"
+            :style="{ width: ring.size, height: ring.size }"
           />
-          <button
-            type="button"
-            class="knob speed"
-            :class="{ 'is-fast': isFast }"
-            :aria-label="isFast ? t('turntable.speed33') : t('turntable.speed45')"
-            :title="isFast ? t('turntable.speed33') : t('turntable.speed45')"
-            @click="isFast = !isFast"
-          />
-          <span class="led motor-led" :class="{ 'is-lit': isPlaying }" />
-          <span class="led speed-led" :class="{ 'is-lit': isFast }" />
-        </div>
+          <span ref="label" class="label">
+            <UiFadeImage v-if="coverUrl" :src="coverUrl" :alt="title" :duration="400" />
+            <span v-else class="label-text">
+              <span class="label-artist">{{ artist }}</span>
+              <span class="label-album">{{ title }}<br>{{ year }}</span>
+            </span>
+          </span>
+        </template>
+        <span class="spindle" />
+      </button>
+      <div ref="arm" class="arm" :style="armStyle">
+        <img alt="" src="/turntable/arm.svg">
       </div>
-      <div class="fascia">
-        <div class="grille" />
-        <div class="display" :title="displayTitle">
-          <span>{{ displayNumber }}</span>
-          <span class="display-title">{{ displayTitle }}</span>
-        </div>
-        <button
-          ref="skinButton"
-          type="button"
-          class="switch"
-          :aria-controls="skinPanelId"
-          :aria-expanded="isOpen"
-          @click="isOpen = !isOpen"
-        >
-          <UIcon :name="isOpen ? 'i-heroicons-x-mark' : 'i-lucide-palette'" class="switch-icon" />
-          <span>{{ isOpen ? t('turntable.close') : t('turntable.skin') }}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        class="knob motor"
+        :class="{ 'is-paused': !motorOn }"
+        :aria-label="motorOn ? t('turntable.pause') : t('turntable.play')"
+        :title="motorOn ? t('turntable.pause') : t('turntable.play')"
+        @click="emit('togglePlay')"
+      />
+      <button
+        type="button"
+        class="knob speed"
+        :class="{ 'is-fast': isFast }"
+        :aria-label="isFast ? t('turntable.speed33') : t('turntable.speed45')"
+        :title="isFast ? t('turntable.speed33') : t('turntable.speed45')"
+        @click="isFast = !isFast"
+      />
+      <span class="led motor-led" :class="{ 'is-lit': isPlaying }" />
+      <span class="led speed-led" :class="{ 'is-lit': isFast }" />
     </div>
   </div>
 </template>
@@ -247,10 +207,11 @@ onBeforeUnmount(() => {
   position: relative;
   container-type: inline-size;
   flex-shrink: 0;
-  width: min(100cqw, 100cqh * 544 / 456, var(--plinth-max));
-  aspect-ratio: 544 / 456;
+  width: min(100cqw, 100cqh * 520 / 382, var(--plinth-max));
+  aspect-ratio: 520 / 382;
   isolation: isolate;
-  border-radius: 8px;
+  border-radius: 10px;
+  background: #1a1013;
   box-shadow: 0 16px 27px #06000660;
   color: #fff7f5;
 }
@@ -273,23 +234,6 @@ onBeforeUnmount(() => {
   outline: 2px solid var(--tt-accent);
   outline-offset: 3px;
 }
-.bay {
-  position: absolute;
-  inset: 0;
-  height: 87.72%;
-  border-radius: 1.7cqw;
-  background: linear-gradient(#0009, #0003 6%, #0006), var(--tt-face), var(--tt-texture) center / cover;
-  perspective: 1500cqw;
-  perspective-origin: 50% 0;
-}
-.skins {
-  position: absolute;
-  inset: 5.25% 2.206% 3.25%;
-  background: #1d1518;
-  box-shadow: 0 0 0 0.55cqw #0008;
-}
-.lid,
-.lid-shadow,
 .case,
 .hardware,
 .scale,
@@ -298,30 +242,6 @@ onBeforeUnmount(() => {
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.lid {
-  z-index: 2;
-  transform-origin: 50% 0;
-  transition: transform 560ms cubic-bezier(0.45, 0, 0.4, 1);
-}
-.lid-shadow {
-  top: 2%;
-  height: 98%;
-  border-radius: 1.7cqw;
-  background: #0a0508b5;
-  box-shadow: 0 3cqw 6cqw #09010799;
-  pointer-events: none;
-  transform-origin: 50% 0;
-  transition: transform 560ms, opacity 560ms;
-}
-.is-open .lid {
-  transform: rotateX(90deg);
-  transition-delay: 90ms;
-}
-.is-open .lid-shadow {
-  opacity: 0;
-  transform: scaleY(0);
-  transition-delay: 90ms;
 }
 .case {
   height: 98.4%;
@@ -492,80 +412,6 @@ onBeforeUnmount(() => {
 }
 .speed-led {
   left: 91.35%;
-}
-.fascia {
-  position: absolute;
-  bottom: 0;
-  z-index: 3;
-  width: 100%;
-  height: 12.72%;
-  border-radius: 1.1cqw;
-  background: var(--tt-face), var(--tt-texture) center / cover;
-  box-shadow: inset 0 0.55cqw #0006, inset 0 0.75cqw #ffffff40, inset 0 -0.4cqw #0006;
-}
-.grille,
-.display,
-.switch {
-  position: absolute;
-  top: 18.97%;
-  height: 62.07%;
-}
-.grille {
-  top: 24%;
-  left: 4%;
-  width: 24.4%;
-  height: 38%;
-  background: repeating-linear-gradient(90deg, #0009 0 0.55cqw, #ffffff40 0.55cqw 0.74cqw, #0000 0.74cqw 1.12cqw);
-}
-.display {
-  left: 32%;
-  width: 40.44%;
-  display: flex;
-  align-items: center;
-  gap: 1.8cqw;
-  padding-inline: 2.4cqw;
-  border-radius: 1px;
-  background: #160d11;
-  box-shadow: 0 0 0 0.37cqw #0006;
-  color: var(--tt-accent);
-  font: 500 clamp(9px, 3cqw, 14px) monospace;
-  text-shadow: 0 0 6px color-mix(in srgb, var(--tt-accent) 35%, transparent);
-  white-space: nowrap;
-}
-.display-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.switch {
-  left: 74.45%;
-  width: 23.53%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.35cqw;
-  border: 1px solid #0b0608;
-  background: linear-gradient(#3a2a30, #1c1216);
-  box-shadow: inset 0 1px #ffffff2e;
-  font-size: clamp(10px, 3.2cqw, 15px);
-  font-weight: 550;
-  white-space: nowrap;
-  transition: translate 80ms;
-}
-.switch:hover {
-  filter: brightness(1.2);
-}
-.switch:active {
-  translate: 0 1px;
-}
-.switch-icon {
-  width: 3.4cqw;
-  height: 3.4cqw;
-}
-@container (max-width: 320px) {
-  .switch-icon {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .machine * {

@@ -345,7 +345,6 @@ watch(
           <PlayerVinylPlayer
             :cover-url="albumCover || currentTrack?.coverUrl || undefined"
             :title="albumTitle"
-            :track-title="currentTrackTitle"
             :artist="artistName"
             :year="albumReleaseDate"
             :is-playing="isVinylSpinning"

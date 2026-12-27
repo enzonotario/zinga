@@ -4,7 +4,6 @@ export interface TurntableSkin {
   id: TurntableSkinId
   labelKey: string
   caseGradient: string
-  faceGradient: string
   texture?: string
   hardwareFilter: string
   accent: string
@@ -12,14 +11,12 @@ export interface TurntableSkin {
 }
 
 const WOOD_CASE = 'linear-gradient(180deg, #ffffff1f, #0000001f 45%, #00000059)';
-const WOOD_FACE = 'linear-gradient(180deg, #ffffff14, #00000040 40%, #00000080)';
 
 export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
   {
     id: 'red',
     labelKey: 'turntable.skins.red',
     caseGradient: 'linear-gradient(180deg, #f13a47, #ca0e2e 33%, #a70727 67%, #7c0924)',
-    faceGradient: 'linear-gradient(180deg, #ed354b, #b81433 33%, #960923 67%, #790821)',
     hardwareFilter: 'saturate(1)',
     accent: '#ff9b9e',
     trim: '#ffe4d6',
@@ -28,7 +25,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     id: 'graphite',
     labelKey: 'turntable.skins.graphite',
     caseGradient: 'linear-gradient(180deg, #5a5d63, #3d4045 33%, #2c2e33 67%, #1e2024)',
-    faceGradient: 'linear-gradient(180deg, #53565c, #36393e 33%, #282a2f 67%, #1c1e22)',
     hardwareFilter: 'saturate(0.12)',
     accent: '#dfe6ee',
     trim: '#a9aeb6',
@@ -37,7 +33,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     id: 'ivory',
     labelKey: 'turntable.skins.ivory',
     caseGradient: 'linear-gradient(180deg, #faf5ea, #ece4d3 33%, #dcd2bd 67%, #c4b89f)',
-    faceGradient: 'linear-gradient(180deg, #f4eddf, #e2d8c4 33%, #d0c4ac 67%, #b9ac92)',
     hardwareFilter: 'saturate(0.35) hue-rotate(20deg)',
     accent: '#ffd9a0',
     trim: '#6b5438',
@@ -46,7 +41,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     id: 'blue',
     labelKey: 'turntable.skins.blue',
     caseGradient: 'linear-gradient(180deg, #3f77c9, #1f4f9c 33%, #153b7a 67%, #0f2a5a)',
-    faceGradient: 'linear-gradient(180deg, #3a6fbd, #1c478d 33%, #13356d 67%, #0e2752)',
     hardwareFilter: 'saturate(0.2)',
     accent: '#a5ccff',
     trim: '#a9cbff',
@@ -55,7 +49,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     id: 'green',
     labelKey: 'turntable.skins.green',
     caseGradient: 'linear-gradient(180deg, #4f8a6b, #2c6248 33%, #1f4a36 67%, #163527)',
-    faceGradient: 'linear-gradient(180deg, #488063, #285941 33%, #1c4331 67%, #143023)',
     hardwareFilter: 'saturate(0.55) hue-rotate(25deg)',
     accent: '#b5efcb',
     trim: '#b7dfc8',
@@ -64,7 +57,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     id: 'cedar',
     labelKey: 'turntable.skins.cedar',
     caseGradient: WOOD_CASE,
-    faceGradient: WOOD_FACE,
     texture: '/textures/wood-cedar.jpg',
     hardwareFilter: 'saturate(0.5) hue-rotate(20deg)',
     accent: '#ffcf96',
@@ -74,7 +66,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     id: 'red-cedar',
     labelKey: 'turntable.skins.redCedar',
     caseGradient: WOOD_CASE,
-    faceGradient: WOOD_FACE,
     texture: '/textures/wood-red-cedar.jpg',
     hardwareFilter: 'saturate(0.65) hue-rotate(12deg)',
     accent: '#ffb994',
@@ -84,7 +75,6 @@ export const TURNTABLE_SKINS: readonly TurntableSkin[] = [
     id: 'charred',
     labelKey: 'turntable.skins.charred',
     caseGradient: WOOD_CASE,
-    faceGradient: WOOD_FACE,
     texture: '/textures/wood-charred.jpg',
     hardwareFilter: 'saturate(0.15)',
     accent: '#e8dfd6',
@@ -102,7 +92,6 @@ export function turntableSkinStyle(id: TurntableSkinId): Record<string, string> 
   const skin = TURNTABLE_SKINS.find((item) => item.id === id) ?? TURNTABLE_SKINS[0]!;
   return {
     '--tt-case': skin.caseGradient,
-    '--tt-face': skin.faceGradient,
     '--tt-texture': skin.texture ? `url('${skin.texture}')` : 'none',
     '--tt-hardware-filter': skin.hardwareFilter,
     '--tt-accent': skin.accent,

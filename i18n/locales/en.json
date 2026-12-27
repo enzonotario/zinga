@@ -295,7 +295,6 @@
       "previewResizeHint": "Adjust the container and plinth cap to test proportions.",
       "state": "State",
       "tracks": "Tracks",
-      "track": "Track",
       "noArtist": "No artist",
       "noTitle": "No title",
       "noYear": "No year"
@@ -360,9 +359,7 @@
     "next": "Next track",
     "speed33": "Switch to 33 RPM",
     "speed45": "Switch to 45 RPM",
-    "skin": "Skin",
-    "close": "Close",
-    "chooseSkin": "Choose the turntable skin",
+    "skin": "Turntable skin",
     "skins": {
       "red": "Red",
       "graphite": "Graphite",

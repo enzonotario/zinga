@@ -277,7 +277,6 @@ const handleCurrentTrackChange = (value: number) => {
             :plinth-max-px="plinthMaxPx"
             :cover-url="coverUrl"
             :title="title"
-            :track-title="`${t('pages.debugVinyl.track')} ${currentTrackNumber}`"
             :artist="artist"
             :year="year"
             :is-playing="isPlaying"

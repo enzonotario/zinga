@@ -39,6 +39,9 @@ const availableLocales = computed(() =>
         </template>
       </URadioGroup>
     </SettingsGroup>
+    <SettingsGroup icon="i-lucide-disc-3" :title="t('turntable.skin')">
+      <SettingsTurntableSkinPicker />
+    </SettingsGroup>
     <SettingsGroup icon="i-heroicons-language" :title="t('pages.settings.language')">
       <URadioGroup
         :model-value="locale"
