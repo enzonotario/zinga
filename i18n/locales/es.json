@@ -126,6 +126,7 @@
     },
     "queue": {
       "songCount": "{count} canciones",
+      "remaining": "quedan {time}",
       "clearQueue": "Limpiar cola",
       "expand": "Expandir cola",
       "collapse": "Contraer cola"

@@ -126,6 +126,7 @@
     },
     "queue": {
       "songCount": "{count} songs",
+      "remaining": "{time} left",
       "clearQueue": "Clear queue",
       "expand": "Expand queue",
       "collapse": "Collapse queue"

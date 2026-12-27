@@ -94,10 +94,10 @@ watch(
         v-for="(line, i) in lines"
         :key="`${line.timeMs}-${i}`"
         :ref="(el) => setLineRef(i, el)"
-        class="py-0.5 px-2 transition-colors duration-150"
-        :class="i === activeIndex ? 'bg-accented/40 text-(--ui-color-primary-600) dark:text-(--ui-color-primary-400) font-medium' : 'text-(--ui-text-muted)'"
+        class="px-5 py-1 text-pretty font-medium transition-[color,opacity] duration-300"
+        :class="i === activeIndex ? 'text-primary' : i < activeIndex ? 'opacity-55' : 'opacity-80'"
       >
-        {{ line.text }}
+        {{ line.text || '♪' }}
       </p>
     </template>
     <div

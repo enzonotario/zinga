@@ -274,22 +274,23 @@ watch(
     <div :class="pageGridClass">
       <div
         v-if="!currentVideoId"
-        class="px-[10%] 2xl:px-[15%] md:flex-1 md:min-h-0 flex flex-col justify-center items-center gap-3 overflow-y-auto"
+        class="md:min-h-0 min-w-0 flex flex-col justify-center items-center gap-3 px-2 py-2"
       >
         <NowPlayingDisplay
           :cover-url="albumCover || currentTrack?.coverUrl || undefined"
           :alt="albumTitle || currentTrack?.title"
           :title="albumTitle"
           :title-link="albumRoute || undefined"
-          class="pt-20"
+          class="aspect-[1/1.3] md:aspect-auto md:flex-1"
         />
         <UiTrackCredits
           v-if="albumInlineCredits"
           :inline-credits="albumInlineCredits"
+          class="shrink-0"
         />
       </div>
       <div
-        class="relative flex flex-col gap-4 md:min-h-0 md:min-w-0 overflow-visible py-2"
+        class="player-column relative flex flex-col gap-4 md:min-h-0 md:min-w-0 overflow-visible py-2"
         :class="{ 'md:col-span-2': currentVideoId }"
       >
         <div
@@ -306,19 +307,19 @@ watch(
         </div>
         <UCard
           ref="queueCard"
-          class="shrink-0 overflow-hidden flex flex-col z-10"
+          class="overflow-hidden flex flex-col z-10"
           :class="[
             queueExpanded
               ? [queueCollapsing ? 'queue-card-collapsing' : 'queue-card-expanded', 'max-h-[80vh] md:absolute md:inset-x-0 md:top-2 md:bottom-2 md:max-h-none md:z-20']
-              : 'md:max-h-[40%] max-h-[60vh]',
+              : currentVideoId ? 'shrink-0 md:max-h-[40%] max-h-[60vh]' : 'shrink-0 md:shrink md:min-h-0 max-h-[60vh] md:max-h-none',
             currentVideoId ? 'md:w-[calc(50%-0.5rem)] md:self-end md:left-auto!' : '',
           ]"
           :style="queueExpanded ? { '--queue-collapsed-height': `${queueCollapsedHeight}px` } : undefined"
-          :ui="{ body: 'p-0! flex-1 overflow-hidden' }"
+          :ui="{ body: 'p-0! flex-1 min-h-0 flex flex-col overflow-hidden' }"
           @animationend="finishQueueCollapse"
         >
           <QueueList
-            class="max-h-full"
+            class="flex-1 min-h-0"
             expandable
             :expanded="queueExpanded && !queueCollapsing"
             @update:expanded="setQueueExpanded"
@@ -340,7 +341,7 @@ watch(
         />
         <div
           v-else
-          class="md:flex-1 md:min-h-0 min-w-0 w-full flex items-center justify-center py-4 md:py-0 px-1 md:px-2"
+          class="deck-slot min-w-0 w-full flex items-center justify-center px-1 md:px-2"
         >
           <PlayerVinylPlayer
             :cover-url="albumCover || currentTrack?.coverUrl || undefined"
@@ -359,6 +360,7 @@ watch(
         <template #header>
           <LyricsPanelToolbar
             :track-title="lyricsToolbarTrackTitle"
+            :artist="currentTrackArtist"
             :provider="lyricsState.provider.value ?? null"
             :lyrics-font-size-px="lyricsFontSizePx"
             :lyrics-font-min-px="lyricsFontMinPx"
@@ -396,6 +398,7 @@ watch(
       <template #header>
         <LyricsPanelToolbar
           :track-title="lyricsToolbarTrackTitle"
+          :artist="currentTrackArtist"
           :provider="lyricsState.provider.value ?? null"
           :lyrics-font-size-px="lyricsFontSizePx"
           :lyrics-font-min-px="lyricsFontMinPx"
@@ -451,6 +454,22 @@ watch(
 </template>
 
 <style scoped>
+.player-column {
+  container-type: inline-size;
+}
+
+/* The deck keeps the height its width needs and the queue takes the rest. */
+.deck-slot {
+  flex: 1 0 min(55%, 62cqw, 500px);
+}
+
+@media (width < 48rem) {
+  .deck-slot {
+    flex: none;
+    height: 62cqw;
+  }
+}
+
 .queue-card-expanded {
   animation: queue-expand 280ms ease-out;
 }

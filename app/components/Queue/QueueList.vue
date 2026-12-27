@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { AccordionItem } from '@nuxt/ui';
 import type { NormalizedCredit } from '~/providers/types';
+import { useResizeObserver } from '@vueuse/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import useBottomBar from '~/composables/useBottomBar';
 import usePlayer from '~/composables/usePlayer';
@@ -34,8 +35,6 @@ const queue = usePlayQueue();
 const {
   totalDuration,
   progressPercentage,
-  formattedCurrentProgress,
-  formattedTotalDuration,
   formattedRemainingDuration,
 } = useQueueProgress();
 useBottomBar();
@@ -45,7 +44,6 @@ const tidalArtwork = useTidalArtwork();
 const tidalAuth = useTidalAuth();
 const scrollContainer = ref<HTMLElement | null>(null);
 const activeAccordionValue = ref<string | undefined>(undefined);
-const shouldAutoScroll = ref(false);
 interface TrackCreditsData {
   loading: boolean
   inlineCredits?: {
@@ -70,8 +68,7 @@ function groupCreditsByRole(credits: NormalizedCredit[]): Record<string, string[
 }
 async function loadTrackCredits(tlid: number, uri: string) {
   const key = String(tlid);
-  if (trackCreditsByTlid.value[key]?.inlineCredits !== undefined || trackCreditsByTlid.value[key]?.creditsByRole !== undefined) return;
-  if (trackCreditsByTlid.value[key]?.loading) return;
+  if (trackCreditsByTlid.value[key]) return;
   trackCreditsByTlid.value[key] = { loading: true };
   trackCreditsByTlid.value = { ...trackCreditsByTlid.value };
   const { trackId } = extractTidalIdsFromUri(uri);
@@ -110,6 +107,8 @@ const displayedTracks = computed(() => {
 const validTracksCount = computed(() => queue.items.value.length);
 const hasMoreTracks = computed(() => props.maxItems > 0 && validTracksCount.value > props.maxItems);
 const remainingTracksCount = computed(() => props.maxItems > 0 ? validTracksCount.value - props.maxItems : 0);
+const hasMixedCovers = computed(() => new Set(displayedTracks.value.map((item) => item.track.coverUrl)).size > 1);
+const currentIndex = computed(() => displayedTracks.value.findIndex((item) => item.tlid === currentTrackTlid.value));
 const accordionItems = computed<AccordionItem[]>(() => {
   return displayedTracks.value.map((tlTrack: any, index: number) => {
     const isCurrentTrack = currentTrackTlid.value === tlTrack.tlid;
@@ -122,6 +121,7 @@ const accordionItems = computed<AccordionItem[]>(() => {
       artistName: tlTrack.track?.artists?.map((a: any) => a.name).join(', ') || t('player.unknownArtist'),
       duration: tlTrack.track?.length ? formatTime(tlTrack.track.length / 1000) : '--:--',
       isCurrentTrack,
+      isPlayed: index < currentIndex.value,
     };
   });
 });
@@ -137,28 +137,17 @@ watch(displayedTracks, (tracks) => {
     if (uri && tlTrack?.tlid !== undefined) loadTrackCredits(tlTrack.tlid, uri);
   }
 }, { immediate: true });
-watch(currentTrackTlid, (newTlid) => {
-  if (newTlid !== undefined) {
-    shouldAutoScroll.value = true;
-    activeAccordionValue.value = String(newTlid);
-  }
-}, { immediate: true });
-watch(activeAccordionValue, async (newValue) => {
-  if (!shouldAutoScroll.value || !newValue || !scrollContainer.value) return;
-  shouldAutoScroll.value = false;
+async function scrollToCurrentTrack() {
   await nextTick();
-  setTimeout(() => {
-    if (!scrollContainer.value) return;
-    const openItem = scrollContainer.value.querySelector('[data-state="open"]') as HTMLElement;
-    if (!openItem) return;
-    const itemContainer = openItem.closest('.border-b') || openItem.parentElement;
-    if (!itemContainer) return;
-    const containerRect = scrollContainer.value.getBoundingClientRect();
-    const itemRect = itemContainer.getBoundingClientRect();
-    const offsetTop = itemRect.top - containerRect.top + scrollContainer.value.scrollTop;
-    scrollContainer.value.scrollTo({ top: offsetTop, behavior: 'smooth' });
-  }, 150);
-});
+  const container = scrollContainer.value;
+  const row = container?.querySelector<HTMLElement>('[data-current]');
+  if (!container || !row) return;
+  const offset = row.getBoundingClientRect().top - container.getBoundingClientRect().top;
+  const centered = (container.clientHeight - row.offsetHeight) / 2;
+  container.scrollTo({ top: container.scrollTop + offset - centered });
+}
+watch(currentTrackTlid, scrollToCurrentTrack, { flush: 'post' });
+useResizeObserver(scrollContainer, scrollToCurrentTrack);
 async function playTrack(tlid: number) {
   try {
     await player.playTlid(tlid);
@@ -185,14 +174,18 @@ async function clearQueue() {
       <p>{{ $t('queue.empty') }}</p>
     </div>
     <div v-else class="flex flex-col h-full overflow-hidden">
-      <div v-if="!compact" class="flex flex-col gap-2 pt-2">
-        <div class="flex items-center justify-between px-2 shrink-0">
-          <span class="text-xs font-medium text-muted uppercase tracking-wider px-2">
-            {{ $t('pages.queue.songCount', { count: validTracksCount }) }}
-          </span>
-          <div class="flex items-center gap-1">
+      <div v-if="!compact" class="shrink-0">
+        <div class="flex items-center justify-between gap-2 py-1.5 pl-4 pr-2">
+          <p class="min-w-0 truncate text-sm">
+            <span class="font-semibold">{{ $t('pages.queue.songCount', { count: validTracksCount }) }}</span>
+            <span v-if="totalDuration > 0" class="text-muted tabular-nums">
+              · {{ $t('pages.queue.remaining', { time: formattedRemainingDuration }) }}
+            </span>
+          </p>
+          <div class="flex shrink-0 items-center gap-1">
             <UButton
-              :label="$t('pages.queue.clearQueue')"
+              :aria-label="$t('pages.queue.clearQueue')"
+              :title="$t('pages.queue.clearQueue')"
               icon="i-heroicons-trash"
               size="xs"
               variant="ghost"
@@ -210,17 +203,11 @@ async function clearQueue() {
             />
           </div>
         </div>
-        <div v-if="totalDuration > 0" class="shrink-0">
-          <div class="px-4 flex justify-between text-[10px] font-medium text-muted uppercase tracking-wider">
-            <span>{{ formattedCurrentProgress }}</span>
-            <span>-{{ formattedRemainingDuration }}</span>
-            <span>{{ formattedTotalDuration }}</span>
-          </div>
-          <UProgress
-            v-model="progressPercentage"
-            size="xs"
-          />
-        </div>
+        <UProgress
+          v-if="totalDuration > 0"
+          v-model="progressPercentage"
+          size="2xs"
+        />
       </div>
       <div
         ref="scrollContainer"
@@ -232,7 +219,8 @@ async function clearQueue() {
           :unmount-on-hide="false"
           :ui="{
             root: 'overflow-hidden',
-            trigger: 'py-2 px-1 overflow-hidden',
+            item: compact ? undefined : 'border-b-0 md:py-0',
+            trigger: compact ? 'py-2 px-1 overflow-hidden' : 'gap-2 py-1.5 pl-2 pr-3 overflow-hidden hover:bg-elevated/50',
             label: 'w-full min-w-0 overflow-hidden',
           }"
         >
@@ -254,7 +242,18 @@ async function clearQueue() {
             </div>
           </template>
           <template #default="{ item }">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div
+              class="flex items-center gap-3 flex-1 min-w-0"
+              :class="{ 'opacity-55': !compact && (item as any).isPlayed }"
+              :data-current="(item as any).isCurrentTrack || undefined"
+            >
+              <img
+                v-if="!compact && hasMixedCovers && (item as any).tlTrack.track.coverUrl"
+                :src="(item as any).tlTrack.track.coverUrl"
+                alt=""
+                loading="lazy"
+                class="size-9 shrink-0 rounded object-cover"
+              >
               <div class="flex-1 min-w-0">
                 <div
                   class="font-medium truncate text-sm" :class="[
@@ -273,17 +272,9 @@ async function clearQueue() {
                   <span v-else>{{ (item as any).artistName }}</span>
                 </div>
               </div>
-              <span v-if="compact" class="text-xs text-muted shrink-0">
+              <span class="shrink-0 text-xs text-muted tabular-nums">
                 {{ (item as any).duration }}
               </span>
-              <UBadge
-                v-else
-                :label="(item as any).duration"
-                leading-icon="i-heroicons-clock"
-                variant="soft"
-                size="sm"
-                class="shrink-0"
-              />
             </div>
           </template>
           <template #body="{ item }">
@@ -321,7 +312,6 @@ async function clearQueue() {
             </div>
           </template>
         </UAccordion>
-        <div class="h-[60%]" aria-hidden="true" />
       </div>
     </div>
     <div v-if="hasMoreTracks" class="text-center py-2 text-sm text-muted">

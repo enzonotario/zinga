@@ -28,8 +28,8 @@ const loadingClass = computed(() =>
 
 const scrollClass = computed(() =>
   props.layout === 'fullscreen'
-    ? 'flex-1 min-h-0 overflow-y-auto'
-    : 'max-h-72 overflow-y-auto',
+    ? 'lyrics-scroll flex flex-col flex-1 min-h-0 overflow-y-auto'
+    : 'lyrics-scroll max-h-72 overflow-y-auto',
 );
 
 const syncedBodyStyle = computed(
@@ -95,16 +95,18 @@ const syncedBodyStyle = computed(
       :lrc="syncedLrc"
       :current-time-sec="currentTimeSec"
       :body-style="syncedBodyStyle"
+      class="py-6"
     />
   </div>
   <div
     v-else-if="plainLyrics"
     ref="contentScrollRef"
-    class="whitespace-pre-wrap leading-relaxed text-(--ui-text) px-2"
     :class="scrollClass"
     :style="lyricsBodyStyle"
   >
-    {{ plainLyrics }}
+    <p class="my-auto whitespace-pre-wrap text-pretty px-5 py-6 leading-relaxed text-(--ui-text)">
+      {{ plainLyrics }}
+    </p>
   </div>
   <div
     v-else-if="idleNoTrack"
@@ -119,3 +121,9 @@ const syncedBodyStyle = computed(
     />
   </div>
 </template>
+
+<style scoped>
+.lyrics-scroll {
+  mask-image: linear-gradient(#0000, #000 1.5rem, #000 calc(100% - 1.5rem), #0000);
+}
+</style>
