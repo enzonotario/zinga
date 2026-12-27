@@ -24,6 +24,7 @@ beforeEach(() => {
     return states.get(key);
   });
   vi.stubGlobal('useSettings', useSettings);
+  vi.stubGlobal('useBottomBar', () => ({ currentTrack: ref(null) }));
   vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }));
   Element.prototype.animate = vi.fn(() => ({ cancel: vi.fn(), playbackRate: 1 }) as unknown as Animation);
 });
@@ -64,5 +65,6 @@ describe('turntable', () => {
     const picker = mount(TurntableSkinPicker);
     await picker.get('input[value="cedar"]').trigger('change');
     expect(player.get('.stage').attributes('style')).toContain('wood-cedar.jpg');
+    expect(picker.get('.skin-preview .stage').attributes('style')).toContain('wood-cedar.jpg');
   });
 });

@@ -1,9 +1,11 @@
 <script lang="ts" setup>
 import { useId } from 'vue';
+import VinylPlayer from '~/components/Player/VinylPlayer.vue';
 import { TURNTABLE_SKINS, turntableSkinStyle } from '~/utils/turntable';
 
 const { t } = useI18n();
 const { turntableSkin, setTurntableSkin } = useSettings();
+const { currentTrack } = useBottomBar();
 const groupName = useId();
 </script>
 
@@ -27,6 +29,19 @@ const groupName = useId();
       <span class="skin-name">{{ t(skin.labelKey) }}</span>
     </label>
   </div>
+  <div class="skin-preview" aria-hidden="true" inert>
+    <VinylPlayer
+      :cover-url="currentTrack?.coverUrl || undefined"
+      title="Abbey Road"
+      artist="The Beatles"
+      :year="1969"
+      is-playing
+      :progress="40"
+      :track-count="9"
+      :current-track-number="3"
+      :plinth-max-px="480"
+    />
+  </div>
 </template>
 
 <style scoped>
@@ -34,6 +49,10 @@ const groupName = useId();
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 16px;
+}
+.skin-preview {
+  height: 350px;
+  margin-top: 24px;
 }
 .skin-option {
   position: relative;
