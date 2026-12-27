@@ -4,7 +4,9 @@ import useRemoteClient from './useRemoteClient';
 
 beforeEach(async () => {
   vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }));
-  vi.stubGlobal('WebSocket', class { close() {} });
+  vi.stubGlobal('WebSocket', class {
+    close() {}
+  });
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ token: 'tok-1' }))));
   await useRemoteClient().connect('10.0.0.8', 9632, '123456');
 });
