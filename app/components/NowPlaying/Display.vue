@@ -4,24 +4,24 @@ import { computed } from 'vue';
 import useBottomBar from '~/composables/useBottomBar';
 import { useGlobalImageFullscreen } from '~/composables/useImageFullscreen';
 import useProviderNavigation from '~/composables/useProviderNavigation';
+import { turntableSkinStyle } from '~/utils/turntable';
 
 interface Props {
   coverUrl?: string
   alt?: string
-  woodTexture?: string
   title?: string
   titleLink?: RouteLocationRaw
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   coverUrl: '',
   alt: 'Album cover',
-  woodTexture: '/textures/wood-red-cedar.jpg',
   title: '',
 });
 
 const { t } = useI18n();
 
+const { turntableSkin } = useSettings();
 const { currentTrack } = useBottomBar();
 const { artistRoute } = useProviderNavigation();
 const { open: openFullscreen } = useGlobalImageFullscreen();
@@ -33,6 +33,13 @@ const artistName = computed(() => {
 });
 const artistPicture = computed(() => currentTrack.value?.artistPicture || null);
 const hasValidArtist = computed(() => !!artistName.value);
+const standStyle = computed(() => {
+  const plankRise = artistPicture.value ? 31 : 9;
+  return {
+    ...turntableSkinStyle(turntableSkin.value),
+    '--plank-rise': hasValidArtist.value ? plankRise : 0,
+  };
+});
 function handleArtistClick() {
   if (artistPicture.value) {
     openFullscreen(artistPicture.value, artistName.value, artistName.value);
@@ -41,123 +48,241 @@ function handleArtistClick() {
 </script>
 
 <template>
-  <div class="flex flex-col items-center w-full mx-auto">
-    <div class="relative w-[70%]">
-      <div
-        class="backboard absolute left-1/2 -translate-x-1/2 w-[60%] bg-cover bg-center rounded-t-lg"
-        :style="{ backgroundImage: `url('${props.woodTexture}')` }"
-      />
-      <div
-        v-if="hasValidArtist"
-        class="relative z-30 flex flex-col justify-center items-center gap-1 -mt-8 mb-2"
-      >
-        <UiClickableImage
-          v-if="artistPicture"
-          :src="artistPicture"
-          :alt="artistName"
-          :title="artistName"
-          shape="rounded"
-          placeholder-icon="i-heroicons-user-circle"
-          use-fade-image
-          class="w-24 h-24"
-          @click="handleArtistClick"
-        />
-        <p
-          class="text-center text-sm md:text-base font-medium text-white/90"
-          style="text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);"
-        >
-          <NuxtLink
-            v-if="artistRoute"
-            :to="artistRoute"
-            class="hover:underline"
-          >
-            {{ artistName }}
-          </NuxtLink>
-          <span v-else>{{ artistName }}</span>
-        </p>
+  <div class="stand">
+    <div class="stage" :style="standStyle">
+      <div class="scene">
+        <div class="ground-shadow" />
+        <div class="base-top" />
+        <div class="base-front">
+          <p v-if="title" class="plate title-plate">
+            <NuxtLink v-if="titleLink" :to="titleLink" class="hover:underline">
+              {{ title }}
+            </NuxtLink>
+            <template v-else>
+              {{ title }}
+            </template>
+          </p>
+        </div>
+        <div v-if="hasValidArtist" class="plank">
+          <div v-if="artistPicture" class="frame">
+            <UiClickableImage
+              :src="artistPicture"
+              :alt="artistName"
+              :title="artistName"
+              shape="square"
+              placeholder-icon="i-heroicons-user-circle"
+              use-fade-image
+              class="w-full h-full"
+              @click="handleArtistClick"
+            />
+          </div>
+          <p class="plate artist-plate">
+            <NuxtLink v-if="artistRoute" :to="artistRoute" class="hover:underline">
+              {{ artistName }}
+            </NuxtLink>
+            <template v-else>
+              {{ artistName }}
+            </template>
+          </p>
+        </div>
+        <div class="sleeve">
+          <UiClickableImage
+            :src="coverUrl"
+            :alt="alt"
+            :title="title"
+            shape="square"
+            placeholder-icon="i-heroicons-musical-note"
+            use-fade-image
+            class="w-full h-full"
+          />
+        </div>
+        <div class="rail-top" />
+        <div class="rail-front" />
       </div>
-    </div>
-    <UiClickableImage
-      :src="coverUrl"
-      :alt="alt"
-      :title="title"
-      shape="rounded"
-      placeholder-icon="i-heroicons-musical-note"
-      use-fade-image
-      class="w-full aspect-square z-20"
-    />
-    <div class="relative w-[120%] h-14 -mt-1 z-10">
-      <div
-        class="stand-wood absolute inset-0 bg-cover bg-center rounded-t rounded-b-lg flex items-center justify-center pt-2"
-        :style="{ backgroundImage: `url('${props.woodTexture}')` }"
-      >
-        <p
-          v-if="title"
-          class="relative z-5 text-sm md:text-lg font-semibold text-white/95 text-center px-3 truncate max-w-full"
-          style="text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);"
-        >
-          <NuxtLink
-            v-if="titleLink"
-            :to="titleLink"
-            class="hover:underline"
-          >
-            {{ title }}
-          </NuxtLink>
-          <span v-else>{{ title }}</span>
-        </p>
-      </div>
-      <div class="stand-lip absolute top-0 left-[7%] right-[7%] h-3 rounded-b z-11" />
     </div>
   </div>
 </template>
 
 <style scoped>
-.backboard {
-  height: calc(100% + 3.5rem);
-  bottom: -0.25rem;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.3),
-    inset 2px 0 4px rgba(255, 255, 255, 0.1),
-    inset -2px 0 4px rgba(0, 0, 0, 0.2);
+.stand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
 }
-.backboard::before {
+/* Lengths inside the scene are percentages of the base width. The near edge renders wider than the base, plus its shadow, hence 1.14. */
+.stage {
+  --stage-ratio: calc((107 + var(--plank-rise)) / 100);
+  --stand-width: min(100cqw / 1.14, 100cqh / var(--stage-ratio), 640px);
+  container-type: inline-size;
+  flex-shrink: 0;
+  width: var(--stand-width);
+  aspect-ratio: 1 / var(--stage-ratio);
+  perspective: calc(var(--stand-width) * 2.2);
+  perspective-origin: 50% 45%;
+}
+.scene {
+  position: absolute;
+  inset: 0 0 9cqw;
+  transform: rotateX(-20deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+}
+.scene > * {
+  position: absolute;
+}
+.ground-shadow {
+  left: 0;
+  bottom: 0;
+  width: 100cqw;
+  height: 32cqw;
+  transform: translateZ(17cqw) rotateX(90deg);
+  transform-origin: 50% 100%;
+  border-radius: 4cqw;
+  background: #000000a6;
+  filter: blur(2cqw);
+}
+.base-top {
+  bottom: 11cqw;
+  left: 0;
+  width: 100cqw;
+  height: 26cqw;
+  transform: translateZ(13cqw) rotateX(90deg);
+  transform-origin: 50% 100%;
+  border-radius: 1.4cqw 1.4cqw 0 0;
+  background:
+    linear-gradient(#0000 34%, #000000b3 46%, #00000059 62%, #0000 78%),
+    linear-gradient(105deg, #ffffff40, #fff0 40%, #0000 62%, #0003),
+    var(--tt-case),
+    var(--tt-texture) center / cover;
+  box-shadow: inset 0 -0.35cqw 0.15cqw -0.1cqw #ffffff80;
+}
+.base-front {
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100cqw;
+  height: 11cqw;
+  transform: translateZ(13cqw);
+  border-radius: 0 0 0.9cqw 0.9cqw;
+  background:
+    linear-gradient(#ffffff26, #0000 12%, #00000080),
+    var(--tt-case) 0 100% / 100% 300%,
+    var(--tt-texture) 50% 100% / cover;
+}
+.plate {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  max-width: 88%;
+  color: #24160f;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px #ffffff80;
+  white-space: nowrap;
+}
+.plate::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, #d9ab9b, #f8e3da 28%, #dcb3a4 55%, #f3d8cd 78%, #c99a8a);
+  box-shadow: inset 0 0 0 1px #ffffff59, inset 0 -1px 2px #0006;
+  filter: var(--tt-hardware-filter);
+}
+.title-plate {
+  padding: 1cqw 3.4cqw;
+  border-radius: 0.7cqw;
+  box-shadow: 0 0.3cqw 0.6cqw #0009;
+  font-size: max(11px, 3.7cqw);
+  line-height: 1.3;
+}
+.artist-plate {
+  padding: 0.4cqw 2cqw;
+  border-radius: 0.5cqw;
+  box-shadow: 0 0.2cqw 0.5cqw #0009;
+  font-size: max(9px, 2.9cqw);
+  line-height: 1.3;
+}
+/* The sleeve and the plank lean back a little more than the scene tilts forward, so the cover stays readable. */
+.plank,
+.sleeve {
+  bottom: 11cqw;
+  transform-origin: 50% 100%;
+}
+.plank {
+  left: 31cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+  width: 38cqw;
+  height: calc((84 + var(--plank-rise)) * 1cqw);
+  padding-top: 2cqw;
+  transform: translateZ(-4cqw) rotateX(25deg);
+  border-radius: 1.4cqw 1.4cqw 0 0;
+  background:
+    linear-gradient(90deg, #ffffff2e, #0000 7%, #0000 93%, #00000059),
+    linear-gradient(#0000 calc(var(--plank-rise) * 1cqw - 5cqw), #000000a6 calc(var(--plank-rise) * 1cqw)),
+    var(--tt-case),
+    var(--tt-texture) center / cover;
+  box-shadow: inset 0 0.5cqw 0.2cqw -0.1cqw #ffffff73, inset -0.5cqw 0 0.3cqw -0.1cqw #0006;
+}
+.frame {
+  position: relative;
+  width: 21cqw;
+  height: 21cqw;
+  padding: 0.9cqw;
+  border-radius: 0.6cqw;
+  box-shadow: 0 0.6cqw 1.4cqw #000000a6;
+}
+.frame::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.15) 0%,
-    transparent 20%,
-    transparent 80%,
-    rgba(0, 0, 0, 0.15) 100%
-  );
   border-radius: inherit;
-  pointer-events: none;
+  background: linear-gradient(135deg, #f8e3da, #b98675 30%, #f0d0c3 52%, #8d5a4c 76%, #dcb3a4);
+  filter: var(--tt-hardware-filter);
 }
-.stand-wood {
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.25),
-    inset 0 2px 4px rgba(255, 255, 255, 0.1),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+.sleeve {
+  left: 8cqw;
+  width: 84cqw;
+  height: 84cqw;
+  transform: translateZ(1cqw) rotateX(24deg);
+  box-shadow: 0 0 1.6cqw #0000008c;
 }
-.stand-wood::before {
+.sleeve::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    transparent 30%,
-    rgba(0, 0, 0, 0.1) 100%
-  );
-  border-radius: inherit;
   pointer-events: none;
+  background: linear-gradient(112deg, #ffffff38, #fff0 32%, #fff0 68%, #0000002e);
+  box-shadow: inset 0 0.25cqw 0.1cqw #ffffff4d, inset -0.35cqw 0 0.2cqw #0000004d, inset 0 -3cqw 3cqw -2cqw #000000a6;
 }
-.stand-lip {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.8) 100%);
-  backdrop-filter: blur(2px);
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.3),
-    inset 0 1px 1px rgba(255, 255, 255, 0.1);
+.rail-top,
+.rail-front {
+  left: 5cqw;
+  width: 90cqw;
+}
+.rail-top {
+  bottom: 13.6cqw;
+  height: 2.4cqw;
+  transform: translateZ(5.4cqw) rotateX(90deg);
+  transform-origin: 50% 100%;
+  background: linear-gradient(#ffffff40, #ffffff1a), var(--tt-case), var(--tt-texture) center / cover;
+}
+.rail-front {
+  bottom: 11cqw;
+  height: 2.6cqw;
+  transform: translateZ(5.4cqw);
+  background: linear-gradient(#ffffff40, #0000 25%, #0000008c), var(--tt-case), var(--tt-texture) center / cover;
+  box-shadow: 0 0.6cqw 1cqw #00000080;
 }
 </style>
