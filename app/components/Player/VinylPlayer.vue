@@ -32,6 +32,9 @@ const emit = defineEmits<{
 const MAX_RINGS = 24;
 const PLATTER_LAYERS = [0.5, 1, 1.5, 2, 2.5];
 const PIVOT_LAYERS = [0.6, 1.2, 1.8, 2.4, 3, 3.6, 4.2, 4.8];
+const REST_POST_LAYERS = [0.6, 1.1, 1.6, 2.1, 2.6, 3.1, 3.6];
+const REST_CRADLE_LAYERS = [3.9, 4.2, 4.5];
+const REST_STOP_LAYERS = [4.8, 5.1, 5.4, 5.7, 6];
 const REVOLUTION_MS = 11000;
 const SPEED_RAMP_MS = 320;
 
@@ -149,6 +152,27 @@ onBeforeUnmount(stopSpin);
             :aria-label="t('turntable.next')"
             :title="t('turntable.next')"
             @click="emit('next')"
+          />
+        </div>
+        <div class="arm-rest">
+          <span class="rest-base" />
+          <span
+            v-for="height in REST_POST_LAYERS"
+            :key="height"
+            class="rest-post"
+            :style="{ '--z': `${height}cqw` }"
+          />
+          <span
+            v-for="height in REST_CRADLE_LAYERS"
+            :key="height"
+            class="rest-cradle"
+            :style="{ '--z': `${height}cqw` }"
+          />
+          <span
+            v-for="height in REST_STOP_LAYERS"
+            :key="height"
+            class="rest-stop"
+            :style="{ '--z': `${height}cqw` }"
           />
         </div>
         <img class="arm arm-shadow" :style="armStyle" alt="" src="/turntable/arm.svg">
@@ -360,6 +384,47 @@ onBeforeUnmount(stopSpin);
   border-radius: 50%;
   background: linear-gradient(90deg, #2a0f17, #c98b7c 28%, #6b2c36 52%, #dca592 74%, #2a0f17);
   filter: var(--tt-hardware-filter);
+}
+/* Sits under the arm tube at TONEARM_REST_DEG. Only the outer side has a stop, so the arm swings in and out freely. */
+.arm-rest {
+  position: absolute;
+  left: 85.77%;
+  top: 47.35%;
+  width: 0;
+  height: 0;
+  transform: rotate(3deg);
+  transform-style: preserve-3d;
+}
+.arm-rest > span {
+  position: absolute;
+  transform: translate(-50%, -50%) translateZ(var(--z));
+  background: linear-gradient(90deg, #2a0f17, #c98b7c 28%, #6b2c36 52%, #dca592 74%, #2a0f17);
+  filter: var(--tt-hardware-filter);
+}
+.arm-rest > .rest-base {
+  --z: 0.3cqw;
+  width: 4.6cqw;
+  height: 4.6cqw;
+  border-radius: 50%;
+  box-shadow: 0.3cqw 0.6cqw 0.8cqw #00000080;
+}
+.arm-rest > .rest-post {
+  width: 2.2cqw;
+  height: 2.2cqw;
+  border-radius: 50%;
+}
+.arm-rest > .rest-cradle {
+  width: 5.4cqw;
+  height: 1.9cqw;
+  border-radius: 0.5cqw;
+  background: linear-gradient(#6b2c36, #2c101b);
+}
+.arm-rest > .rest-stop {
+  background: linear-gradient(#dca592, #6b2c36);
+  left: 2.05cqw;
+  width: 1.1cqw;
+  height: 1.9cqw;
+  border-radius: 0.4cqw;
 }
 /* The last rotation dips the headshell from the pivot height down to the record. */
 .arm {
