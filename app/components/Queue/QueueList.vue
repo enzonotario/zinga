@@ -43,7 +43,8 @@ const provider = useProvider();
 const tidalArtwork = useTidalArtwork();
 const tidalAuth = useTidalAuth();
 const scrollContainer = ref<HTMLElement | null>(null);
-const activeAccordionValue = ref<string | undefined>(undefined);
+const queueContent = ref<HTMLElement | null>(null);
+const openedTrack = ref<string | undefined>(undefined);
 interface TrackCreditsData {
   loading: boolean
   inlineCredits?: {
@@ -100,6 +101,13 @@ function getTrackCreditsForItem(item: any): TrackCreditsData | undefined {
   return trackCreditsByTlid.value[item.value];
 }
 const currentTrackTlid = computed(() => player.currentItem.value?.tlid);
+const pinnedTrack = computed(() => props.compact || currentTrackTlid.value === undefined ? undefined : String(currentTrackTlid.value));
+const expandedTracks = computed<string[]>({
+  get: () => [pinnedTrack.value, openedTrack.value].filter((value) => value !== undefined),
+  set: (values) => {
+    openedTrack.value = values.filter((value) => value !== pinnedTrack.value).at(-1);
+  },
+});
 const displayedTracks = computed(() => {
   const tracks = queue.items.value;
   return props.maxItems > 0 && tracks.length > props.maxItems ? tracks.slice(0, props.maxItems) : tracks;
@@ -122,10 +130,11 @@ const accordionItems = computed<AccordionItem[]>(() => {
       duration: tlTrack.track?.length ? formatTime(tlTrack.track.length / 1000) : '--:--',
       isCurrentTrack,
       isPlayed: index < currentIndex.value,
+      ui: isCurrentTrack && !props.compact ? { trigger: 'cursor-default', trailingIcon: 'invisible' } : undefined,
     };
   });
 });
-watch(activeAccordionValue, (newValue) => {
+watch(openedTrack, (newValue) => {
   if (!newValue) return;
   const item = accordionItems.value.find((i: any) => i.value === newValue);
   const uri = item?.tlTrack?.track?.uri;
@@ -137,17 +146,31 @@ watch(displayedTracks, (tracks) => {
     if (uri && tlTrack?.tlid !== undefined) loadTrackCredits(tlTrack.tlid, uri);
   }
 }, { immediate: true });
+watch(pinnedTrack, (value) => {
+  if (openedTrack.value === value) openedTrack.value = undefined;
+});
+const FOLLOW_MS = 800;
+let followUntil = 0;
 async function scrollToCurrentTrack() {
   await nextTick();
   const container = scrollContainer.value;
-  const row = container?.querySelector<HTMLElement>('[data-current]');
-  if (!container || !row) return;
-  const offset = row.getBoundingClientRect().top - container.getBoundingClientRect().top;
-  const centered = (container.clientHeight - row.offsetHeight) / 2;
+  const item = container?.querySelector('[data-current]')?.closest<HTMLElement>('[data-slot="item"]');
+  if (!container || !item) return;
+  const offset = item.getBoundingClientRect().top - container.getBoundingClientRect().top;
+  const centered = Math.max(0, (container.clientHeight - item.offsetHeight) / 2);
   container.scrollTo({ top: container.scrollTop + offset - centered });
 }
-watch(currentTrackTlid, scrollToCurrentTrack, { flush: 'post' });
+function followCurrentTrack() {
+  followUntil = performance.now() + FOLLOW_MS;
+  scrollToCurrentTrack();
+}
+const currentCreditsLoading = computed(() => trackCreditsByTlid.value[String(currentTrackTlid.value)]?.loading);
+watch([currentTrackTlid, currentCreditsLoading], followCurrentTrack, { flush: 'post' });
 useResizeObserver(scrollContainer, scrollToCurrentTrack);
+// Rows opening and closing on a track change keep moving the current one until they settle.
+useResizeObserver(queueContent, () => {
+  if (performance.now() < followUntil) scrollToCurrentTrack();
+});
 async function playTrack(tlid: number) {
   try {
     await player.playTlid(tlid);
@@ -213,110 +236,113 @@ async function clearQueue() {
         ref="scrollContainer"
         class="overflow-y-auto overflow-x-hidden flex-1 scroll-smooth"
       >
-        <UAccordion
-          v-model="activeAccordionValue"
-          :items="accordionItems"
-          :unmount-on-hide="false"
-          :ui="{
-            root: 'overflow-hidden',
-            item: compact ? undefined : 'border-b-0 md:py-0',
-            trigger: compact ? 'py-2 px-1 overflow-hidden' : 'gap-2 py-1.5 pl-2 pr-3 overflow-hidden hover:bg-elevated/50',
-            label: 'w-full min-w-0 overflow-hidden',
-          }"
-        >
-          <template #leading="{ item }">
-            <div class="w-6 text-center shrink-0">
-              <UIcon
-                v-if="(item as any).isCurrentTrack && player.isPlaying.value"
-                name="i-heroicons-play-solid"
-                class="w-4 h-4 text-primary animate-pulse"
-              />
-              <UIcon
-                v-else-if="(item as any).isCurrentTrack && player.isPaused.value"
-                name="i-heroicons-pause-solid"
-                class="w-4 h-4 text-primary"
-              />
-              <span v-else class="text-sm text-muted">
-                {{ (item as any).index + 1 }}
-              </span>
-            </div>
-          </template>
-          <template #default="{ item }">
-            <div
-              class="flex items-center gap-3 flex-1 min-w-0"
-              :class="{ 'opacity-55': !compact && (item as any).isPlayed }"
-              :data-current="(item as any).isCurrentTrack || undefined"
-            >
-              <img
-                v-if="!compact && hasMixedCovers && (item as any).tlTrack.track.coverUrl"
-                :src="(item as any).tlTrack.track.coverUrl"
-                alt=""
-                loading="lazy"
-                class="size-9 shrink-0 rounded object-cover"
+        <div ref="queueContent">
+          <UAccordion
+            v-model="expandedTracks"
+            type="multiple"
+            :items="accordionItems"
+            :unmount-on-hide="false"
+            :ui="{
+              root: 'overflow-hidden',
+              item: compact ? undefined : 'border-b-0 md:py-0',
+              trigger: compact ? 'py-2 px-1 overflow-hidden' : 'gap-2 py-1.5 pl-2 pr-3 overflow-hidden hover:bg-elevated/50',
+              label: 'w-full min-w-0 overflow-hidden',
+            }"
+          >
+            <template #leading="{ item }">
+              <div class="w-6 text-center shrink-0">
+                <UIcon
+                  v-if="(item as any).isCurrentTrack && player.isPlaying.value"
+                  name="i-heroicons-play-solid"
+                  class="w-4 h-4 text-primary animate-pulse"
+                />
+                <UIcon
+                  v-else-if="(item as any).isCurrentTrack && player.isPaused.value"
+                  name="i-heroicons-pause-solid"
+                  class="w-4 h-4 text-primary"
+                />
+                <span v-else class="text-sm text-muted">
+                  {{ (item as any).index + 1 }}
+                </span>
+              </div>
+            </template>
+            <template #default="{ item }">
+              <div
+                class="flex items-center gap-3 flex-1 min-w-0"
+                :class="{ 'opacity-55': !compact && (item as any).isPlayed }"
+                :data-current="(item as any).isCurrentTrack || undefined"
               >
-              <div class="flex-1 min-w-0">
-                <div
-                  class="font-medium truncate text-sm" :class="[
-                    (item as any).isCurrentTrack ? 'text-primary' : '',
-                  ]"
+                <img
+                  v-if="!compact && hasMixedCovers && (item as any).tlTrack.track.coverUrl"
+                  :src="(item as any).tlTrack.track.coverUrl"
+                  alt=""
+                  loading="lazy"
+                  class="size-9 shrink-0 rounded object-cover"
                 >
-                  <UiMarquee v-if="(item as any).isCurrentTrack">
-                    {{ item.label }}
-                  </UiMarquee>
-                  <template v-else>
-                    {{ item.label }}
-                  </template>
+                <div class="flex-1 min-w-0">
+                  <div
+                    class="font-medium truncate text-sm" :class="[
+                      (item as any).isCurrentTrack ? 'text-primary' : '',
+                    ]"
+                  >
+                    <UiMarquee v-if="(item as any).isCurrentTrack">
+                      {{ item.label }}
+                    </UiMarquee>
+                    <template v-else>
+                      {{ item.label }}
+                    </template>
+                  </div>
+                  <div v-if="!compact" class="text-xs text-muted truncate">
+                    <template v-if="getTrackCreditsForItem((item as any))?.loading">
+                      <USkeleton class="h-3 w-20 inline-block" />
+                    </template>
+                    <template v-else-if="getTrackCreditsForItem((item as any))?.creditsByRole?.Composer?.length">
+                      {{ getTrackCreditsForItem((item as any))?.creditsByRole?.Composer?.join(', ') }}
+                    </template>
+                    <span v-else>{{ (item as any).artistName }}</span>
+                  </div>
                 </div>
-                <div v-if="!compact" class="text-xs text-muted truncate">
-                  <template v-if="getTrackCreditsForItem((item as any))?.loading">
-                    <USkeleton class="h-3 w-20 inline-block" />
-                  </template>
-                  <template v-else-if="getTrackCreditsForItem((item as any))?.creditsByRole?.Composer?.length">
-                    {{ getTrackCreditsForItem((item as any))?.creditsByRole?.Composer?.join(', ') }}
-                  </template>
-                  <span v-else>{{ (item as any).artistName }}</span>
+                <span class="shrink-0 text-xs text-muted tabular-nums">
+                  {{ (item as any).duration }}
+                </span>
+              </div>
+            </template>
+            <template #body="{ item }">
+              <div class="px-3 space-y-3 overflow-hidden">
+                <UiTrackCredits
+                  v-if="!compact"
+                  :loading="!getTrackCreditsForItem((item as any)) || getTrackCreditsForItem((item as any))?.loading"
+                  :credits-by-role="getTrackCreditsForItem((item as any))?.creditsByRole"
+                />
+                <div class="flex items-center gap-2 flex-wrap">
+                  <UButton
+                    v-if="!(item as any).isCurrentTrack"
+                    icon="i-heroicons-play"
+                    :label="compact ? undefined : $t('queue.play')"
+                    size="xs"
+                    @click="playTrack((item as any).tlTrack.tlid)"
+                  />
+                  <UButton
+                    v-else
+                    icon="i-heroicons-speaker-wave"
+                    :label="compact ? undefined : $t('queue.playing')"
+                    size="xs"
+                    variant="soft"
+                    disabled
+                  />
+                  <UButton
+                    icon="i-heroicons-trash"
+                    :label="compact ? undefined : $t('queue.remove')"
+                    size="xs"
+                    color="error"
+                    variant="ghost"
+                    @click="removeTrack((item as any).tlTrack.tlid)"
+                  />
                 </div>
               </div>
-              <span class="shrink-0 text-xs text-muted tabular-nums">
-                {{ (item as any).duration }}
-              </span>
-            </div>
-          </template>
-          <template #body="{ item }">
-            <div class="px-3 space-y-3 overflow-hidden">
-              <UiTrackCredits
-                v-if="!compact"
-                :loading="!getTrackCreditsForItem((item as any)) || getTrackCreditsForItem((item as any))?.loading"
-                :credits-by-role="getTrackCreditsForItem((item as any))?.creditsByRole"
-              />
-              <div class="flex items-center gap-2 flex-wrap">
-                <UButton
-                  v-if="!(item as any).isCurrentTrack"
-                  icon="i-heroicons-play"
-                  :label="compact ? undefined : $t('queue.play')"
-                  size="xs"
-                  @click="playTrack((item as any).tlTrack.tlid)"
-                />
-                <UButton
-                  v-else
-                  icon="i-heroicons-speaker-wave"
-                  :label="compact ? undefined : $t('queue.playing')"
-                  size="xs"
-                  variant="soft"
-                  disabled
-                />
-                <UButton
-                  icon="i-heroicons-trash"
-                  :label="compact ? undefined : $t('queue.remove')"
-                  size="xs"
-                  color="error"
-                  variant="ghost"
-                  @click="removeTrack((item as any).tlTrack.tlid)"
-                />
-              </div>
-            </div>
-          </template>
-        </UAccordion>
+            </template>
+          </UAccordion>
+        </div>
       </div>
     </div>
     <div v-if="hasMoreTracks" class="text-center py-2 text-sm text-muted">
