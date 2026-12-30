@@ -1,7 +1,7 @@
 import type { ComputedRef, Ref } from 'vue';
 import type { RendererStatus } from './useLocalRenderer';
 import type { PreparedSource, StreamFormat, StreamSource } from '~/utils/directStream';
-import type { GaplessSpan } from '~/utils/gapless';
+import type { GaplessPlace, GaplessSpan } from '~/utils/gapless';
 import type { QueueItem } from '~/utils/playQueue';
 import type { AttachTarget, GaplessSessionInfo } from '~/utils/rendererAttach';
 import { invoke } from '@tauri-apps/api/core';
@@ -60,6 +60,7 @@ let lastTrackUri = '';
 let nextQueuedTlid: number | null | undefined;
 let stoppedSince: number | null = null;
 let userStoppedAt: number | null = null;
+let seekedWhilePaused = false;
 let selfHealInFlight = false;
 let gaplessSession: { id: string, tracks: GaplessSpan[] } | null = null;
 let baseUrl: string | null = null;
@@ -398,12 +399,18 @@ export default function useDirectPlayer() {
     if (sameTlidList(actual, expected)) return;
     if (isAppendOnly(actual, expected)) {
       await appendGapless();
-      return;
     }
+    // Any other edit only affects upcoming tracks: syncGapless leaves the stream when it reaches the first stale one
+  }
 
-    const item = findItem(currentTlid);
-    if (!item) return;
-    await restartAt(item, positionSec.value);
+  function nextGaplessItem() {
+    return playableTail(queue.items.value, playingTlid.value ?? -1)[1] ?? getNextItem();
+  }
+
+  function followsQueue(session: { tracks: GaplessSpan[] }, place: GaplessPlace) {
+    if (!findItem(place.tlid)) return false;
+    const isAdjacent = session.tracks[place.index - 1]?.tlid === playingTlid.value;
+    return !isAdjacent || nextGaplessItem()?.tlid === place.tlid;
   }
 
   async function queueNext() {
@@ -486,24 +493,35 @@ export default function useDirectPlayer() {
     return true;
   }
 
-  function syncGapless(rendererState: string, rel: number, now: number) {
+  function syncGapless(rendererState: string, trackUri: string, rel: number, now: number) {
     const session = gaplessSession;
     if (!session) return;
     const request = pending.value;
     if (request) {
-      if (!(request.acked && rendererState === 'PLAYING')) return;
+      // Right after a restart the renderer can still report the session it is leaving
+      const reportedSession = gaplessSessionId(trackUri);
+      const isPreviousStream = reportedSession != null && reportedSession !== session.id;
+      if (!request.acked || rendererState !== 'PLAYING' || isPreviousStream) return;
       pending.value = null;
     }
     if (pausedAtSec.value != null) return;
     if (rendererState === 'STOPPED') {
       stoppedSince ??= now;
-      if (!isStopConfirmed(stoppedSince, now)) return;
       const absolute = Number.isFinite(anchorAt.value)
         ? startOffsetSec.value + (stoppedSince - anchorAt.value) / 1000
         : 0;
       const total = session.tracks.reduce((sum, track) => sum + track.durationSec, 0);
+      const endedNaturally = absolute >= total - NATURAL_END_MARGIN_SEC;
+      // Tracks added after the stream was fully encoded are in the queue but not in the session
+      const nextItem = endedNaturally ? nextGaplessItem() : undefined;
+      if (nextItem && !stopAfterCurrent.value) {
+        void restartAt(nextItem, 0);
+        return;
+      }
+      if (!isStopConfirmed(stoppedSince, now)) return;
       stoppedSince = null;
-      if (absolute >= total - NATURAL_END_MARGIN_SEC) queue.clear();
+      if (nextItem) queue.setCurrent(nextItem.tlid);
+      else if (endedNaturally) queue.clear();
       void stop({ silent: true });
       return;
     }
@@ -521,6 +539,16 @@ export default function useDirectPlayer() {
       void stop();
       return;
     }
+    if (!followsQueue(session, place)) {
+      const nextItem = nextGaplessItem();
+      if (nextItem) {
+        void restartAt(nextItem, 0);
+        return;
+      }
+      void stop();
+      queue.clear();
+      return;
+    }
     playingTlid.value = place.tlid;
     playingItemCache.value = findItem(place.tlid) ?? null;
     queue.setCurrent(place.tlid);
@@ -534,7 +562,7 @@ export default function useDirectPlayer() {
     const now = performance.now();
 
     if (gaplessSession && (isGaplessUrl(trackUri, gaplessSession.id) || rendererState === 'PLAYING' || rendererState === 'STOPPED')) {
-      syncGapless(rendererState, rel, now);
+      syncGapless(rendererState, trackUri, rel, now);
       return;
     }
 
@@ -604,6 +632,7 @@ export default function useDirectPlayer() {
     nextQueuedTlid = undefined;
     stoppedSince = null;
     userStoppedAt = null;
+    seekedWhilePaused = false;
     anchorAt.value = Number.POSITIVE_INFINITY;
     currentIndexHint = -1;
     lastError.value = null;
@@ -699,6 +728,7 @@ export default function useDirectPlayer() {
     startOffsetSec.value = target.startOffsetSec;
     pending.value = null;
     pausedAtSec.value = paused ? target.trackPositionSec : null;
+    seekedWhilePaused = false;
     stopAfterCurrent.value = false;
     anchorAt.value = paused ? Number.POSITIVE_INFINITY : performance.now() - status.positionSec * 1000;
     lastTrackUri = status.trackUri;
@@ -825,6 +855,7 @@ export default function useDirectPlayer() {
     if (!deviceId) return;
     startRequestId++;
     pausedAtSec.value = positionSec.value;
+    seekedWhilePaused = false;
     pending.value = null;
     stoppedSince = null;
     await adapterFor(deviceId).pause(deviceId);
@@ -832,7 +863,7 @@ export default function useDirectPlayer() {
 
   async function resume() {
     const deviceId = directDeviceId.value;
-    if (gaplessSession && deviceId) {
+    if (gaplessSession && deviceId && !seekedWhilePaused) {
       const offset = pausedAtSec.value ?? 0;
       pausedAtSec.value = null;
       anchorAt.value = Number.POSITIVE_INFINITY;
@@ -854,6 +885,7 @@ export default function useDirectPlayer() {
     const target = Math.max(0, sec);
     if (pausedAtSec.value != null) {
       pausedAtSec.value = target;
+      seekedWhilePaused = true;
       return;
     }
     const item = playingItem.value;
