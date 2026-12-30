@@ -130,12 +130,15 @@ function handleArtistClick() {
 }
 .scene {
   position: absolute;
+  pointer-events: none;
   inset: 0 0 9cqw;
   transform: rotateX(-20deg);
   transform-origin: 50% 100%;
   transform-style: preserve-3d;
 }
+/* The leaning sleeve and plank sit behind the scene's own plane, which would otherwise take their clicks. */
 .scene > * {
+  pointer-events: auto;
   position: absolute;
 }
 .ground-shadow {
